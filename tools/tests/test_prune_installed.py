@@ -121,6 +121,40 @@ class PruneTest(unittest.TestCase):
         self.assertEqual(len(self.prune()), 1)
         self.assertEqual(self.prune(), [])
 
+    def test_a_dry_run_reports_exactly_what_a_real_run_does(self):
+        """A skill directory a file of the user's keeps alive is not removable,
+        so the dry run must not offer it either — nor may the real run strip
+        the symlink out of a directory it is going to keep."""
+        installed = self.tree.install_skill(
+            "retired", self.tree.repo / "omp-config" / "skills" / "retired" / "SKILL.md"
+        )
+        kept = installed.parent / "notes.md"
+        kept.write_text("# mine\n", encoding="utf-8")
+
+        self.assertEqual(prune(self.tree.repo, self.tree.skills, self.tree.rules, dry_run=True), [])
+        self.assertEqual(self.prune(), [])
+        self.assertTrue(installed.is_symlink())
+        self.assertTrue(kept.is_file())
+
+    def test_a_directory_that_merely_ends_in_the_repo_name_is_not_ours(self):
+        """`prefix-omp-config/skills/...` contains `omp-config/skills/` as a
+        substring; it is not this repo's checkout, so its entry stays."""
+        borrowed = self.tree.root / "prefix-omp-config" / "skills" / "ghost" / "SKILL.md"
+        installed = self.tree.install_skill("ghost", borrowed)
+        self.assertEqual(self.prune(), [])
+        self.assertTrue(installed.parent.is_dir())
+
+    def test_a_skill_installed_under_another_name_is_not_ours(self):
+        """An alias pointing at one of the repo's skills is not what `make
+        install` writes — it names the entry after the source directory."""
+        source = self.tree.repo / "omp-config" / "skills" / "kept" / "SKILL.md"
+        installed = self.tree.install_skill("alias", source)
+        (self.tree.repo / "omp-config" / "skills" / "kept").mkdir(parents=True)
+        source.write_text("# kept\n", encoding="utf-8")
+
+        self.assertEqual(self.prune(), [])
+        self.assertTrue(installed.is_symlink())
+
     def test_the_install_target_runs_the_prune(self):
         """The prune is worthless if `make install` does not call it."""
         makefile = (REPO / "Makefile").read_text(encoding="utf-8")
