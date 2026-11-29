@@ -13,7 +13,7 @@ standards into every new project repo.
 
 ```bash
 make setup      # symlink rules/skills/APPEND_SYSTEM + install git hooks
-make install    # re-symlink after an edit (OpenCode reloads skills itself)
+make install    # re-symlink after an edit, prune retired skills/rules
 make test       # repo self-check: every doc link resolves, every skill is well-formed
 ```
 
@@ -103,7 +103,7 @@ the values and `chmod 600 ~/.secrets`. Keep the private key at the path in
 ## Updating a skill or rule
 
 1. Edit the file in this repo (never `~/.omp/agent/...` — those are symlinks).
-2. `make install` to refresh the symlinks. OpenCode reloads skill content as it changes; restart only if a skill does not appear.
+2. `make install` to refresh the symlinks, and to drop the entries of skills and rules the repo no longer has. OpenCode reloads skill content as it changes; restart only if a skill does not appear.
 3. Branch + PR, like any repo — never commit to main.
 
 See `skill://update-skills` for the full process, including when a lesson

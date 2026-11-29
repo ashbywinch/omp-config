@@ -35,7 +35,7 @@ GCALCLI_TOKEN_DST := $(H)/.local/bin/gcalcli-token.py
 help:
 	@echo "omp-config — available commands:"
 	@echo "  ${GREEN}make setup${NC}          Symlink rules/skills/APPEND_SYSTEM + install git hooks + gh/git shims"
-	@echo "  ${GREEN}make install${NC}        Symlink rules/skills/APPEND_SYSTEM; install the PR tools as uv console scripts"
+	@echo "  ${GREEN}make install${NC}        Symlink rules/skills/APPEND_SYSTEM + prune retired entries; install the PR tools"
 	@echo "  ${GREEN}make install-gh-shim${NC} Install tools/gh-app-shim as ~/.local/bin/gh (a copy, not a link); create ~/.secrets from template if missing"
 	@echo "  ${GREEN}make install-git-shim${NC} Install tools/git-app-shim as ~/.local/bin/git (a copy, not a link) + bot credential helper (agents auth as omp-harness[bot])"
 	@echo "  ${GREEN}make uninstall${NC}      Remove the symlinks"
@@ -63,6 +63,11 @@ install:
 			ln -sfn $$skill_dir/examples $(SKILLS_DIR)/$$name/examples; \
 		fi; \
 	done
+	# The loops above only add. A skill or rule the repo no longer has would
+	# stay installed as a dangling symlink the harness still offers, so drop
+	# the entries the repo does not name — the installed tree equals the repo's.
+	@python3 $(CURDIR)/tools/prune_installed.py \
+		--repo $(CURDIR) --skills-dir $(SKILLS_DIR) --rules-dir $(RULES_DIR)
 	ln -sf $(CURDIR)/tools/fetch-pr-findings.sh $(FETCH_FINDINGS_DST)
 	ln -sf $(CURDIR)/skills/pr-workflow/scripts/watch-pr.sh $(WATCH_PR_DST)
 	mkdir -p $(dir $(LEXICON_DST))

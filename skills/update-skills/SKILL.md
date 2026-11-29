@@ -36,8 +36,8 @@ links, so an edit to the source is live as soon as it is saved.
    skills reference a mechanics skill (e.g. `skill://notion-database-management`)
    rather than inlining its content — a second copy of the same mechanics is
    the anti-pattern.
-4. **`make install` in the omp-config repo** after adding or renaming a skill, to
-   refresh the symlinks. Editing an existing one needs nothing.
+4. **`make install` in the omp-config repo** after adding, renaming or deleting a skill, to
+   refresh the symlinks and drop the entry of a deleted one. Editing an existing one needs nothing.
 5. **Commit and push** on a branch with a PR, like any repo — never commit to
    main.
 
