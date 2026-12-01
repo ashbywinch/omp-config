@@ -65,13 +65,13 @@ class NoticeTest(unittest.TestCase):
         )
         self.fake.run()
         self.assertNotIn("failing required check(s)", self.fake.notices())
-        self.assertIn("ready for the person's review", self.fake.notices())
+        self.assertIn("READY FOR APPROVAL", self.fake.notices())
 
     def test_unreadable_checks_hold_readiness(self):
         """An unknown check state is not a clean one."""
         self.fake = self.fake_for(checks_rc=1)
         result = self.fake.run()
-        self.assertNotIn("ready for the person's review", self.fake.notices())
+        self.assertNotIn("READY FOR APPROVAL", self.fake.notices())
         self.assertIn("unreadable", result.stderr)
 
     def test_a_branch_behind_its_base_is_reported(self):
@@ -83,7 +83,7 @@ class NoticeTest(unittest.TestCase):
         self.fake = self.fake_for()
         self.fake.run()
         notices = self.fake.notices()
-        self.assertIn("ready for the person's review", notices)
+        self.assertIn("READY FOR APPROVAL", notices)
         self.assertIn("https://github.com/owner/name/pull/1", notices)
 
     def test_an_approved_clean_pr_is_reported_as_approved_and_clean(self):
@@ -94,7 +94,7 @@ class NoticeTest(unittest.TestCase):
     def test_a_draft_is_not_reported_ready(self):
         self.fake = self.fake_for(draft=True)
         self.fake.run()
-        self.assertNotIn("ready for the person's review", self.fake.notices())
+        self.assertNotIn("READY FOR APPROVAL", self.fake.notices())
 
     def test_an_unanswered_thread_is_reported_with_the_command(self):
         self.fake = self.fake_for(threads=["PRRC_1", "PRRC_2"])
@@ -134,7 +134,7 @@ class NoRepeatTest(unittest.TestCase):
 
     def test_a_ready_pr_is_announced_once_across_passes(self):
         notices = self.passes(3)
-        self.assertEqual(notices.count("ready for the person's review"), 1)
+        self.assertEqual(notices.count("READY FOR APPROVAL"), 1)
 
     def test_a_new_head_is_announced_again(self):
         module = load_module()
@@ -149,7 +149,7 @@ class NoRepeatTest(unittest.TestCase):
             moved["headRefOid"] = "b" * 40
             (self.fake.root / "pr.json").write_text(json.dumps(moved), encoding="utf-8")
             watcher.pass_once()
-        self.assertEqual(self.fake.notices().count("ready for the person's review"), 2)
+        self.assertEqual(self.fake.notices().count("READY FOR APPROVAL"), 2)
 
 
 class SendTest(unittest.TestCase):
@@ -198,7 +198,7 @@ class SendTest(unittest.TestCase):
         attempts = (fake.root / "args.txt").read_text(encoding="utf-8")
         self.assertEqual(attempts.count("send --no-wait"), 2)
         self.assertEqual(
-            fake.notices().count("ready for the person's review"), 1
+            fake.notices().count("READY FOR APPROVAL"), 1
         )
 
 
@@ -221,7 +221,7 @@ class RestartTest(unittest.TestCase):
         with mock.patch.dict(os.environ, fake.env()):
             module.Watcher(settings=self.settings(module)).pass_once()
             module.Watcher(settings=self.settings(module)).pass_once()
-        self.assertEqual(fake.notices().count("ready for the person's review"), 1)
+        self.assertEqual(fake.notices().count("READY FOR APPROVAL"), 1)
 
     def test_the_ready_key_is_the_head(self):
         fake = Fake()

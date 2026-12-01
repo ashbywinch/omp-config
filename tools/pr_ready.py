@@ -37,8 +37,8 @@ def next_step(verdict: Verdict) -> str:
     }
     broken = [fixes[fact.name] for fact in verdict.facts if not fact.ok]
     if not broken:
-        return "hand it over: the merge is the user's to make"
-    return "blocked — " + "; ".join(broken)
+        return "the merge is the user's to make"
+    return "; ".join(broken)
 
 
 def report(pull: PullRequest, verdict: Verdict) -> str:
@@ -47,7 +47,9 @@ def report(pull: PullRequest, verdict: Verdict) -> str:
         f"  {fact.name:7} {'ok   ' if fact.ok else 'FAIL '} {fact.detail}"
         for fact in verdict.facts
     ]
-    verdict_word = "READY" if verdict.ready else "BLOCKED"
+    # One fact failing makes the whole answer not-ready, and the word says so:
+    # "ready, except for the threads" is the sentence this replaces.
+    verdict_word = "READY FOR APPROVAL" if verdict.ready else "NOT READY FOR APPROVAL"
     lines += [f"{verdict_word}: {next_step(verdict)}"]
     return "\n".join(lines)
 

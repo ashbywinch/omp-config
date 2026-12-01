@@ -311,7 +311,7 @@ class Watcher:
                 "outstanding; the merge is the person's."
             )
         return (
-            f"PR {self.settings.slug} is ready for the person's review — "
+            f"PR {self.settings.slug} is READY FOR APPROVAL — "
             f"{pull.url} (head {pull.head[:7]}: merges cleanly into "
             f"origin/{pull.base}, required checks green, no unanswered threads). "
             "Relay it: the review is the only step left, and this watcher will "

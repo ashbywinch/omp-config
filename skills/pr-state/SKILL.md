@@ -18,8 +18,22 @@ report what it printed. Do not summarise an earlier run: the user's last
 message can have changed the answer.
 
 Both tools exit like `grep`: 0 the condition holds (no unanswered thread;
-READY), 1 it does not (threads to answer; BLOCKED), 2 the read failed, 3 the PR
-is merged or closed. Treat a 2 as a retry — never report it as blocked or clean.
+READY FOR APPROVAL), 1 it does not (threads to answer; NOT READY FOR
+APPROVAL), 2 the read failed, 3 the PR is merged or closed. Treat a 2 as a
+retry — never report it as ready or not ready.
+
+**Quote the verdict line; do not paraphrase it.** The last line of `pr-ready`
+is the whole answer: "READY FOR APPROVAL" or "NOT READY FOR APPROVAL" and what
+is missing. There is no partial state, and these sentences are wrong however
+green the rest is:
+
+✗ "Everything passes except the threads."
+✗ "It is green; only the review is outstanding."
+✓ "NOT READY FOR APPROVAL: answer every thread the reviewer opened."
+
+An unanswered thread is a failing fact like a red check. Saying "ready" about a
+PR in that state answers a question nobody asked and invites the approval that
+the finding exists to prevent.
 
 A merged or closed PR is named in one line and exits 3, because it is finished
 rather than blocked: its head is behind its base by definition, so printing the
