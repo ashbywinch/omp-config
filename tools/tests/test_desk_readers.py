@@ -171,6 +171,11 @@ class ContextTest(ReaderTest):
         self.fake(plan_limit=True)
         self.assertEqual(Contexts("owner/name", timeout=5).required("main"), [])
 
+    def test_a_403_is_a_refusal_even_when_the_wording_changes(self):
+        """The status is the signal; the sentence beside it is GitHub's to reword."""
+        self.fake(plan_limit=True, refusal_text="gh: permission denied (HTTP 403)")
+        self.assertEqual(Contexts("owner/name", timeout=5).required("main"), [])
+
     def test_one_refused_source_still_uses_the_readable_one(self):
         """A refused classic read loses nothing when the rules read answers."""
         self.fake(classic_plan_limit=True, rules=[{

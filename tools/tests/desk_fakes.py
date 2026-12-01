@@ -123,7 +123,11 @@ class Fake:
         pull_rc = self.scenario.get("pull_rc", 0)
         contexts_rc = self.scenario.get("contexts_rc", 0)
         rules_rc = self.scenario.get("rules_rc", 0)
-        refusal = "Upgrade to GitHub Pro or make this repository public to enable this feature."
+        refusal = self.scenario.get(
+            "refusal_text",
+            "gh: Upgrade to GitHub Pro or make this repository public to enable "
+            "this feature. (HTTP 403)",
+        )
         plan_limit = self.scenario.get("plan_limit", False)
         classic_refused = plan_limit or self.scenario.get("classic_plan_limit", False)
         rules_refused = plan_limit

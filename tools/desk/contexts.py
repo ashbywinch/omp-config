@@ -11,10 +11,13 @@ from tools.desk.github import Github
 def _refused(result: subprocess.CompletedProcess[str]) -> bool:
     """True when GitHub refused because this repository cannot have protection.
 
-    Both protection endpoints answer a private repo on the free plan with this
-    sentence; the refusal is the answer, so it is matched where it is used.
+    Both protection endpoints answer a private repo on the free plan with HTTP
+    403 and "Upgrade to GitHub Pro". The status is the signal: it is GitHub's
+    contract, while the sentence beside it may be reworded or localised. A 403
+    for any other reason still means the required list cannot be read, and the
+    caller treats an unreadable list as unknown.
     """
-    return result.returncode != 0 and "Upgrade to GitHub Pro" in (
+    return result.returncode != 0 and "(HTTP 403)" in (
         result.stdout + result.stderr
     )
 
@@ -46,12 +49,15 @@ class Contexts(Github):
         rules_result = self.gh_result(
             ["api", f"repos/{self.repo}/rules/branches/{base}"]
         )
-        if _refused(classic_result) and _refused(rules_result):
+        classic_refused = _refused(classic_result)
+        rules_refused = _refused(rules_result)
+        if classic_refused and rules_refused:
             # This repository cannot have branch protection, so nothing is
             # required. Reading it as unknown would block every PR here forever.
             return []
-        classic_text = "" if _refused(classic_result) else self._text(classic_result, reason)
-        rules_text = "" if _refused(rules_result) else self._text(rules_result, reason)
+        # One refused source contributes nothing; the other still answers.
+        classic_text = "" if classic_refused else self._text(classic_result, reason)
+        rules_text = "" if rules_refused else self._text(rules_result, reason)
         # A 404 here is not "no rules": the endpoint answers an empty array when
         # nothing applies, so any failure is an unreadable source. One unreadable
         # source makes the answer unknown, because a partial required list would
