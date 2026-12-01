@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-import time
 from collections.abc import Callable
 
 from tools.desk.errors import SourceUnknown
 from tools.desk.github import Github
 from tools.desk.model import MergeState, PullRequest, absent
+from tools.desk.wait import Wait
 
 
 class Merge(Github):
@@ -18,26 +18,17 @@ class Merge(Github):
     computed asynchronously, so a head pushed a moment ago answers ``UNKNOWN``.
 
     ``UNKNOWN`` is not a verdict. The read waits for GitHub to finish, re-reading
-    the pull at :attr:`interval_s` for up to :attr:`wait_s`, and raises when the
-    budget runs out: a merge nobody computed is not a merge.
+    the pull at ``Wait.interval_s`` for up to ``Wait.budget_s`` of elapsed time,
+    and raises when the budget runs out: a merge nobody computed is not a merge.
     """
 
     _CONFLICT = "DIRTY"
     _BEHIND = "BEHIND"
     _UNKNOWN = ("UNKNOWN", "-")
 
-    def __init__(
-        self,
-        repo: str,
-        timeout: int = 30,
-        wait_s: float = 30.0,
-        interval_s: float = 3.0,
-        sleep: Callable[[float], None] = time.sleep,
-    ) -> None:
+    def __init__(self, repo: str, timeout: int = 30, wait: Wait = Wait()) -> None:
         super().__init__(repo, timeout)
-        self.wait_s = wait_s
-        self.interval_s = interval_s
-        self.sleep = sleep
+        self.wait = wait
 
     def state(
         self, pull: PullRequest, reread: Callable[[], PullRequest] | None = None
@@ -47,6 +38,9 @@ class Merge(Github):
         ``reread`` supplies a fresh pull while GitHub is still computing; without
         it, an unknown state raises immediately. ``pull`` is the record the
         caller already read, so the first question costs no request.
+
+        The budget is elapsed time, not the sleeps asked for: a sleep that runs
+        long spends it, and the message names the time actually spent.
         """
         if absent(pull.base):
             raise SourceUnknown(f"no base branch to prove {pull.slug} against")
@@ -54,19 +48,19 @@ class Merge(Github):
             # A merged or closed pull has no merge question left, and GitHub
             # stops computing one; the caller reports its state instead.
             return MergeState(base=pull.base, merges=True, behind=False)
-        waited = 0.0
+        started = self.wait.clock()
         current = pull
         while True:
             state = self._from_status(current)
             if state is not None:
                 return state
-            if reread is None or waited >= self.wait_s:
+            waited = self.wait.clock() - started
+            if reread is None or waited >= self.wait.budget_s:
                 raise SourceUnknown(
                     f"GitHub has not computed the merge state for {pull.slug} yet "
                     f"(waited {waited:.0f}s)"
                 )
-            self.sleep(self.interval_s)
-            waited += self.interval_s
+            self.wait.sleep(self.wait.interval_s)
             current = reread()
 
     def _from_status(self, pull: PullRequest) -> MergeState | None:

@@ -24,6 +24,7 @@ from tools.desk.model import PullRequest, Thread
 from tools.desk.pulls import PullRequests
 from tools.desk.repository import Repository
 from tools.desk.threads import Threads, unanswered
+from tools.desk.wait import Wait
 from tools.tests.desk_fakes import Fake
 
 
@@ -244,7 +245,7 @@ class MergeTest(ReaderTest):
         self.fake(merge_state="UNKNOWN")
         pull = PullRequests("owner/name", timeout=5).view(1)
         answered = [pull_with(merge_state="CLEAN"), pull_with(merge_state="CLEAN")]
-        state = Merge("owner/name", timeout=5, interval_s=0).state(
+        state = Merge("owner/name", timeout=5, wait=Wait(interval_s=0)).state(
             pull, reread=lambda: answered.pop(0)
         )
         self.assertEqual((state.merges, state.behind), (True, False))
@@ -253,8 +254,30 @@ class MergeTest(ReaderTest):
         self.fake(merge_state="UNKNOWN")
         pull = PullRequests("owner/name", timeout=5).view(1)
         with self.assertRaises(SourceUnknown) as caught:
-            Merge("owner/name", timeout=5, wait_s=0).state(pull)
+            Merge("owner/name", timeout=5, wait=Wait(budget_s=0)).state(pull)
         self.assertIn("has not computed the merge state", str(caught.exception))
+
+    def test_the_budget_is_time_spent_not_the_sleeps_asked_for(self):
+        """A sleep that runs long spends the budget; the named wait is elapsed time."""
+        sleeps: list[float] = []
+        elapsed = [0.0]
+
+        def slow_sleep(seconds: float) -> None:
+            sleeps.append(seconds)
+            elapsed[0] += 10.0
+
+        merge = Merge(
+            "owner/name",
+            timeout=5,
+            wait=Wait(budget_s=5.0, interval_s=3.0, sleep=slow_sleep,
+                      clock=lambda: elapsed[0]),
+        )
+        with self.assertRaises(SourceUnknown) as caught:
+            merge.state(pull_with(merge_state="UNKNOWN"),
+                        reread=lambda: pull_with(merge_state="UNKNOWN"))
+        # One 10s sleep is over a 5s budget; counting intervals would have slept twice.
+        self.assertEqual(sleeps, [3.0])
+        self.assertIn("waited 10s", str(caught.exception))
 
     def test_an_unknown_state_without_a_reread_raises(self):
         self.fake(merge_state="UNKNOWN")
@@ -266,7 +289,7 @@ class MergeTest(ReaderTest):
         """A merged pull stops being computed; it is not an unknown state."""
         self.fake(state="MERGED", merge_state="UNKNOWN")
         pull = PullRequests("owner/name", timeout=5).view(1)
-        state = Merge("owner/name", timeout=5, wait_s=0).state(pull)
+        state = Merge("owner/name", timeout=5, wait=Wait(budget_s=0)).state(pull)
         self.assertTrue(state.merges)
 
     def test_a_missing_base_is_unknown_not_origin_dash(self):
