@@ -26,9 +26,18 @@ class Github:
     ) -> subprocess.CompletedProcess[str]:
         return run(args, self.timeout, cwd)
 
+    def gh_result(self, args: list[str]) -> subprocess.CompletedProcess[str]:
+        """One ``gh`` call, outcome included.
+
+        A caller that must tell a refusal from a failure reads this; everything
+        else uses :meth:`gh`, which raises rather than returns.
+        """
+        return self.command(["gh", *args])
+
     def gh(self, args: list[str], reason: str) -> str:
         """The output of one ``gh`` call, or ``SourceUnknown(reason)``."""
-        result = self.command(["gh", *args])
+        result = self.gh_result(args)
         if result.returncode != 0:
-            raise SourceUnknown(reason)
+            said = (result.stderr or result.stdout).strip().splitlines()
+            raise SourceUnknown(f"{reason}: {said[0]}" if said else reason)
         return result.stdout

@@ -40,28 +40,38 @@ def _head(pull: PullRequest) -> Fact:
 
 
 def _checks(contexts: list[str], checks: list[Check]) -> Fact:
-    """Required contexts only: a run that never reported verified nothing.
+    """Every run on the head passed, and every required context has a run.
 
     ``contexts`` is what the base branch requires and ``checks`` is the newest
-    run per name; a check nobody required cannot block.
+    run per name. A context adds a run that must exist; it never excuses a run
+    that failed. No runs at all means nothing was verified, which is a failure:
+    a broken CI and a green one must not look the same.
     """
-    required = sorted(set(contexts))
-    if not required:
-        return Fact(name="checks", ok=True, detail="no required contexts")
+    if not checks:
+        return Fact(name="checks", ok=False, detail="no check ran on this head")
     runs = {check.name: check for check in checks}
-    broken: list[str] = []
-    for name in required:
-        run = runs.get(name)
-        if run is None:
-            broken.append(f"{name} has no run on this head")
-        elif not run.passed:
-            broken.append(f"{name} did not pass ({run.conclusion or run.status})")
+    broken = [
+        f"{check.name} did not pass ({check.conclusion or check.status})"
+        for check in checks
+        if not check.passed
+    ]
+    broken += [
+        f"{name} has no run on this head"
+        for name in sorted(set(contexts))
+        if name not in runs
+    ]
     if broken:
         return Fact(name="checks", ok=False, detail="; ".join(broken))
+    if not contexts:
+        return Fact(
+            name="checks",
+            ok=True,
+            detail=f"{len(checks)} run(s) passing; no context is required",
+        )
     return Fact(
         name="checks",
         ok=True,
-        detail=f"{len(required)} required context(s) completed and passing",
+        detail=f"{len(checks)} run(s) passing, including {len(set(contexts))} required",
     )
 
 

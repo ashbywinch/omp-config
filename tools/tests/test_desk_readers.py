@@ -166,6 +166,24 @@ class ContextTest(ReaderTest):
             ["build", "lint", "test"],
         )
 
+    def test_a_plan_refusal_is_no_contexts_not_an_unknown_answer(self):
+        """A private repo on the free plan cannot have protection: nothing is required."""
+        self.fake(plan_limit=True)
+        self.assertEqual(Contexts("owner/name", timeout=5).required("main"), [])
+
+    def test_a_403_is_a_refusal_even_when_the_wording_changes(self):
+        """The status is the signal; the sentence beside it is GitHub's to reword."""
+        self.fake(plan_limit=True, refusal_text="gh: permission denied (HTTP 403)")
+        self.assertEqual(Contexts("owner/name", timeout=5).required("main"), [])
+
+    def test_one_refused_source_still_uses_the_readable_one(self):
+        """A refused classic read loses nothing when the rules read answers."""
+        self.fake(classic_plan_limit=True, rules=[{
+            "type": "required_status_checks",
+            "parameters": {"required_status_checks": [{"context": "lint"}]},
+        }])
+        self.assertEqual(Contexts("owner/name", timeout=5).required("main"), ["lint"])
+
     def test_an_unreadable_source_makes_the_whole_answer_unknown(self):
         self.fake(contexts_rc=1)
         with self.assertRaises(SourceUnknown):
@@ -195,6 +213,23 @@ class RepositoryTest(ReaderTest):
             Repository(timeout=5).current()
 
 
+# Git exports these to a hook. Inherited, they point every command of this
+# module at the repository being pushed instead of the temporary one: a test
+# commit lands in the developer's checkout, and a fetch asks the wrong remote.
+_HOOK_VARS = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX", "GIT_COMMON_DIR")
+
+
+def setUpModule() -> None:
+    """Run these readers in a neutral git environment, hook or no hook.
+
+    `make check` is the pre-push hook, so the whole suite runs with git's hook
+    variables set. Every fixture here owns its own repository, and none of them
+    means to inherit the caller's.
+    """
+    for name in _HOOK_VARS:
+        os.environ.pop(name, None)
+
+
 def git(*args: str, cwd: Path) -> str:
     """One git command with a fixed identity, independent of the caller's config."""
     result = subprocess.run(
@@ -204,7 +239,7 @@ def git(*args: str, cwd: Path) -> str:
         text=True,
         check=False,
         env={
-            **os.environ,
+            **{k: v for k, v in os.environ.items() if k not in _HOOK_VARS},
             "GIT_AUTHOR_NAME": "test",
             "GIT_AUTHOR_EMAIL": "test@example.com",
             "GIT_COMMITTER_NAME": "test",
