@@ -513,9 +513,9 @@ The AI may keep finding new issues on each round (especially compliance nits). S
 
 Run `pr-ready <pr>` and report what it printed. Answer every thread
 `pr-threads <pr>` lists; marking resolved follows §5a. What each fact means, and
-what to do about a failed one, is `skill://pr-state`. Exit 0 is READY, 1 is
-BLOCKED, 2 is a failed read to retry. The order that gets there is
-`skill://pr-loop`.
+what to do about a failed one, is `skill://pr-state`. Exit 0 is READY FOR
+APPROVAL, 1 is NOT READY, 2 is a failed read to retry, 3 is a merged or closed
+PR. The order that gets there is `skill://pr-loop`.
 
 ## Part 5: Handing the merge to the user
 
