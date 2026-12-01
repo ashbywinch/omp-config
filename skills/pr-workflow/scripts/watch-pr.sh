@@ -16,8 +16,8 @@
 #   * no thread awaiting a reply, and the set of unresolved threads unchanged
 #     since the previous poll.
 #
-# It never waits for threads to be *resolved* — only the reviewer resolves, so
-# a watcher waiting on that would never return. Reply is the agent's half.
+# It never waits for threads to be marked *resolved*: a watcher waiting on the
+# person's click would never return. Reply is the agent's half.
 #
 # The bot's login is not stable (GraphQL `github-actions`, REST
 # `github-actions[bot]`), so unanswered means "the last voice is not ours" by

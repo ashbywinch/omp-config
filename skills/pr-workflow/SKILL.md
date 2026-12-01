@@ -25,9 +25,9 @@ author-side loop to the desk. The desk is a top-level agent in its own workspace
 under the `pr-desk` project, with its own clone; it ranks the repo's open PRs
 and works the chosen one.
 
-**No agent approves, resolves a review thread, or merges.** The repo's
-`merge-when-approved` workflow merges on the person's approval. Report it as a
-bug when it is absent or not firing.
+**No agent approves or merges.** A review thread is marked resolved only under
+§5a. The repo's `merge-when-approved` workflow merges on the person's approval.
+Report it as a bug when it is absent or not firing.
 
 With `PR_DESK=1` you are the desk, which adds one rule. You are the channel to
 the person, so the desk's messages reach them; a worker's do not.
@@ -221,18 +221,31 @@ result says nothing about whether a log exists, so that report is a finding.
 Fetch the zip with `skill://pr-workflow/scripts/fetch-run-logs.sh` and read it,
 or state what you found.
 
-### 5a. Never resolve someone else's thread
+### 5a. Never mark a thread resolved without explicit permission
 
-A review thread belongs to the person who opened it. Resolving it is their
-statement that the point is settled — not the author's, and not an agent's.
+A review thread belongs to the person who opened it. Marking it resolved is
+their statement that the point is settled — not the author's, and not an
+agent's.
 
 - **Reply, fix, push.** Then leave it open.
-- Resolving hides the reply that came after it and removes the judgement from the
-  person who made the point. A thread shows as `outstanding` precisely because
-  somebody has not yet agreed it is done.
-- Clearing a merge gate is not a reason. If a gate wants resolution, that is the
-  reviewer's click to make; an agent that "unblocks" a PR this way has removed
-  the only human check in the loop.
+- **Mark a thread resolved only with explicit, PR-scoped permission.** The
+  person may authorise marking threads resolved on one named PR. That
+  permission covers that PR in the current session; it does not cover another
+  PR or a later session. Name the PR in the reply before marking; if the
+  request does not name one, ask which PR.
+- **"Resolve" means "fix" until the fixes are obvious.** A request to
+  "resolve the threads" can mean "fix the findings" or "mark the threads
+  resolved". If a finding has no fix, or the fix is not pushed and verified,
+  it means fix it and leave the thread open. Marking a thread resolved is the
+  second reading; it needs the PR-scoped permission above.
+- **Mark only threads your reply answers.** Never mark an unanswered thread
+  resolved.
+- **Clearing a merge gate is not permission.** If a gate wants resolution,
+  the reviewer's click is the permission; an agent that marks threads
+  resolved to unblock has removed the human check.
+- Marking a thread resolved hides the reply that came after it and removes the
+  judgement from the person who made the point. A thread shows as
+  `outstanding` precisely because somebody has not yet agreed it is done.
 
 ### 5b. Never Push While a Review Is in Flight
 
@@ -336,10 +349,10 @@ fails there with `404 Parent comment not found`.
 For issue comments (not inline), reply with `gh api
 repos/<owner>/<repo>/issues/<n>/comments -f body=...`.
 
-**Never resolve the thread yourself.** Replying is the agent's half of the
-cycle; resolution is the reviewer's verdict that the fix answers the finding.
-Resolving your own thread erases the reviewer's open question instead of
-answering it — reply, push, and leave every thread unresolved.
+**Never mark the thread resolved yourself** — that is §5a's permission, not the
+reply's job. Replying is the agent's half of the cycle; marking resolved is the
+reviewer's verdict that the fix answers the finding. Reply, push, and leave
+the thread open unless the person granted that permission.
 
 ### 8. Parse AI Review Comments Thoroughly
 
@@ -499,9 +512,10 @@ The AI may keep finding new issues on each round (especially compliance nits). S
 ## Part 4b: Before you report a PR's state
 
 Run `pr-ready <pr>` and report what it printed. Answer every thread
-`pr-threads <pr>` lists and resolve none; what each fact means, and what to do
-about a failed one, is `skill://pr-state`. Exit 0 is READY, 1 is BLOCKED, 2 is a
-failed read to retry. The order that gets there is `skill://pr-loop`.
+`pr-threads <pr>` lists; marking resolved follows §5a. What each fact means, and
+what to do about a failed one, is `skill://pr-state`. Exit 0 is READY, 1 is
+BLOCKED, 2 is a failed read to retry. The order that gets there is
+`skill://pr-loop`.
 
 ## Part 5: Handing the merge to the user
 
@@ -590,8 +604,8 @@ The sections above are the how-to; these are the one-line reminders.
   adds findings a round at a time, and the unread one is the one that mattered.
 - **Pushing while a review is in flight** — wait-read-fix-push, one push
   per pass (§5b).
-- **Resolving review threads yourself** — never; resolution is the reviewer's
-  verdict. Reply and stop (§7b).
+- **Marking review threads resolved** — only under §5a's permission; resolution
+  is the reviewer's verdict. Reply and stop otherwise.
 - **Terse thread replies** (`Fixed` / `No`) — every reply names its
   referent: the commit + file:line (or the evidence that refutes the
   claim). A reply with no checkable referent is a non-reply (§7b).
