@@ -3,9 +3,21 @@
 from __future__ import annotations
 
 import json
+import subprocess
 
 from tools.desk.errors import SourceUnknown
 from tools.desk.github import Github
+
+def _refused(result: subprocess.CompletedProcess[str]) -> bool:
+    """True when GitHub refused because this repository cannot have protection.
+
+    Both protection endpoints answer a private repo on the free plan with this
+    sentence; the refusal is the answer, so it is matched where it is used.
+    """
+    return result.returncode != 0 and "Upgrade to GitHub Pro" in (
+        result.stdout + result.stderr
+    )
+
 
 class Contexts(Github):
     """Reads the required checks of one base branch."""
@@ -24,24 +36,29 @@ class Contexts(Github):
         """
         owner, _, name = self.repo.partition("/")
         reason = f"required contexts unreadable for origin/{base}"
-        classic_text = self.gh(
+        classic_result = self.gh_result(
             [
                 "api", "graphql",
                 "-f", f"query={self._QUERY}",
                 "-f", f"o={owner}", "-f", f"n={name}", "-f", f"b=refs/heads/{base}",
-            ],
-            reason,
+            ]
         )
-        rules_text = self.gh(
-            ["api", f"repos/{self.repo}/rules/branches/{base}"], reason
+        rules_result = self.gh_result(
+            ["api", f"repos/{self.repo}/rules/branches/{base}"]
         )
+        if _refused(classic_result) and _refused(rules_result):
+            # This repository cannot have branch protection, so nothing is
+            # required. Reading it as unknown would block every PR here forever.
+            return []
+        classic_text = "" if _refused(classic_result) else self._text(classic_result, reason)
+        rules_text = "" if _refused(rules_result) else self._text(rules_result, reason)
         # A 404 here is not "no rules": the endpoint answers an empty array when
         # nothing applies, so any failure is an unreadable source. One unreadable
         # source makes the answer unknown, because a partial required list would
         # let a required check be missed.
         contexts: set[str] = set()
         try:
-            protection = _json_body(classic_text, reason)
+            protection = _json_body(classic_text, reason) if classic_text else {}
             if not isinstance(protection, dict):
                 raise SourceUnknown(f"{reason}: not a JSON object")
             rule = (
@@ -52,7 +69,7 @@ class Contexts(Github):
                     "requiredStatusCheckContexts"
                 ) or []
             )
-            rules = _json_body(rules_text, reason)
+            rules = _json_body(rules_text, reason) if rules_text else []
             if not isinstance(rules, list):
                 raise SourceUnknown(f"{reason}: not a JSON array")
             for entry in rules:
@@ -65,6 +82,14 @@ class Contexts(Github):
         except (AttributeError, TypeError) as exc:
             raise SourceUnknown(reason) from exc
         return sorted(context for context in contexts if context)
+
+    @staticmethod
+    def _text(result: subprocess.CompletedProcess[str], reason: str) -> str:
+        """A readable body, or ``SourceUnknown`` naming what GitHub said."""
+        if result.returncode != 0:
+            said = (result.stderr or result.stdout).strip().splitlines()
+            raise SourceUnknown(f"{reason}: {said[0]}" if said else reason)
+        return result.stdout
 
 
 def _json_body(text: str, reason: str) -> object:

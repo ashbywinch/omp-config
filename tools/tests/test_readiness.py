@@ -111,14 +111,29 @@ class ChecksTest(unittest.TestCase):
         self.assertIn("ci has no run on this head", fact(result, "checks").detail)
         self.assertFalse(result.ready)
 
-    def test_an_empty_required_list_passes(self):
+    def test_a_failing_run_blocks_even_with_no_required_context(self):
+        """A repository without branch protection still needs its tests to pass."""
         result = verdict(checks=[check(conclusion="failure")], contexts=[])
+        self.assertFalse(fact(result, "checks").ok)
+        self.assertIn("ci did not pass (failure)", fact(result, "checks").detail)
+        self.assertFalse(result.ready)
+
+    def test_a_failing_run_blocks_even_when_another_context_is_required(self):
+        checks = [check(name="ci"), check(name="lint", conclusion="failure")]
+        result = verdict(checks=checks, contexts=["ci"])
+        self.assertFalse(fact(result, "checks").ok)
+        self.assertIn("lint did not pass (failure)", fact(result, "checks").detail)
+
+    def test_no_run_at_all_blocks(self):
+        """Zero runs is a broken CI, not a clean one."""
+        result = verdict(checks=[], contexts=["ci"])
+        self.assertFalse(fact(result, "checks").ok)
+        self.assertIn("no check ran on this head", fact(result, "checks").detail)
+
+    def test_every_run_passes_with_no_context_required(self):
+        result = verdict(checks=[check(), check(name="lint")], contexts=[])
         self.assertTrue(fact(result, "checks").ok)
         self.assertTrue(result.ready)
-
-    def test_a_non_required_failure_cannot_block(self):
-        checks = [check(name="ci"), check(name="lint", conclusion="failure")]
-        self.assertTrue(verdict(checks=checks, contexts=["ci"]).ready)
 
     def test_a_running_required_check_blocks(self):
         result = verdict(checks=[check(status="in_progress", conclusion=None)])
