@@ -329,6 +329,25 @@ class MergeTest(ReaderTest):
             Merge("owner/name", timeout=5, root=feature).state(pull)
         self.assertIn("cannot fetch", str(caught.exception))
 
+    # lucidlint: ignore fakefs the subject is git reading its own repository through subprocess; a fake filesystem cannot host a real git origin.
+    def test_a_hook_git_dir_does_not_redirect_the_proof(self):
+        """GIT_DIR outranks cwd, so one inherited from a hook must not be used."""
+        repos = GitFixture(self)
+        feature = repos.clone("feature")
+        (feature / "g.txt").write_text("new\n", encoding="utf-8")
+        git("add", "g.txt", cwd=feature)
+        git("commit", "-m", "feature", cwd=feature)
+        head = git("rev-parse", "HEAD", cwd=feature)
+        self.fake(merge_state="UNKNOWN", head=head)
+        pull = PullRequests("owner/name", timeout=5).view(1)
+        elsewhere = repos.root / "elsewhere" / ".git"
+        os.environ["GIT_DIR"] = str(elsewhere)
+        os.environ["GIT_WORK_TREE"] = str(elsewhere.parent)
+        self.addCleanup(os.environ.pop, "GIT_DIR", None)
+        self.addCleanup(os.environ.pop, "GIT_WORK_TREE", None)
+        state = Merge("owner/name", timeout=5, root=feature).state(pull)
+        self.assertEqual((state.merges, state.behind), (True, False))
+
     def test_when_git_cannot_prove_it_either_the_read_raises(self):
         repos = GitFixture(self)
         self.fake(merge_state="UNKNOWN", head="a" * 40)

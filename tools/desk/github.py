@@ -22,9 +22,12 @@ class Github:
         self.timeout = timeout
 
     def command(
-        self, args: list[str], cwd: Path | None = None
+        self,
+        args: list[str],
+        cwd: Path | None = None,
+        env: dict[str, str] | None = None,
     ) -> subprocess.CompletedProcess[str]:
-        return run(args, self.timeout, cwd)
+        return run(args, self.timeout, cwd, env)
 
     def gh_result(self, args: list[str]) -> subprocess.CompletedProcess[str]:
         """One ``gh`` call, outcome included.

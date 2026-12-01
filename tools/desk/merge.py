@@ -2,11 +2,19 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from tools.desk.errors import SourceUnknown
 from tools.desk.github import Github
 from tools.desk.model import MergeState, PullRequest, absent
+
+
+# Git decides the repository from GIT_DIR before it looks at the working
+# directory, so an inherited one makes every command below act on the caller's
+# checkout instead of `root`. A hook sets these; so does a session started from
+# one. The proof names its repository by `root`, so these are removed.
+_AMBIENT = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_PREFIX")
 
 
 class Merge(Github):
@@ -67,7 +75,7 @@ class Merge(Github):
         zero but leaves the head absent is still an unknown, not a missing head.
         """
         refspec = f"+refs/heads/{pull.base}:refs/remotes/origin/{pull.base}"
-        fetched = self.command(["git", "fetch", "origin", refspec], cwd=self.root)
+        fetched = self.git(["fetch", "origin", refspec])
         if fetched.returncode != 0:
             raise SourceUnknown(
                 f"cannot fetch origin/{pull.base} to prove {pull.slug}: "
@@ -75,7 +83,7 @@ class Merge(Github):
             )
         if self._has_commit(pull.head):
             return
-        fetched_head = self.command(["git", "fetch", "origin", pull.head], cwd=self.root)
+        fetched_head = self.git(["fetch", "origin", pull.head])
         if fetched_head.returncode != 0:
             raise SourceUnknown(
                 f"cannot fetch {pull.head[:7]} to prove {pull.slug}: "
@@ -87,9 +95,14 @@ class Merge(Github):
                 f"to prove {pull.slug}"
             )
 
+    def git(self, args: list[str]) -> subprocess.CompletedProcess[str]:
+        """One git command against `root`, wherever this process was started."""
+        env = {name: value for name, value in os.environ.items() if name not in _AMBIENT}
+        return self.command(["git", *args], cwd=self.root, env=env)
+
     def _ask(self, args: list[str], reason: str) -> int:
         """A git question whose 0 and 1 are answers; anything else refuses."""
-        result = self.command(["git", *args], cwd=self.root)
+        result = self.git(args)
         if result.returncode not in (0, 1):
             first = _first_line(
                 result.stderr, f"`git {args[0]}` exited {result.returncode}"
@@ -98,9 +111,7 @@ class Merge(Github):
         return result.returncode
 
     def _has_commit(self, sha: str) -> bool:
-        return self.command(
-            ["git", "cat-file", "-e", f"{sha}^{{commit}}"], cwd=self.root
-        ).returncode == 0
+        return self.git(["cat-file", "-e", f"{sha}^{{commit}}"]).returncode == 0
 
 
 def _first_line(text: str, fallback: str) -> str:
