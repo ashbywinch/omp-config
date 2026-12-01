@@ -22,14 +22,6 @@ READY FOR APPROVAL), 1 it does not (threads to answer; NOT READY FOR
 APPROVAL), 2 the read failed, 3 the PR is merged or closed. Treat a 2 as a
 retry — never report it as ready or not ready.
 
-**Never call a PR ready while a fact fails.** Paraphrase the tool freely; the
-one word the sentence must not use is "ready" when a fact is failing. An
-unanswered thread is a failing fact like a red check.
-
-✗ "Everything passes except the threads."
-✗ "It is green; only the review is outstanding."
-✓ "Not ready: 9 unanswered review threads."
-
 A merged or closed PR is named in one line and exits 3, because it is finished
 rather than blocked: its head is behind its base by definition, so printing the
 five facts would report a defect that is not one, and a caller reading the code
