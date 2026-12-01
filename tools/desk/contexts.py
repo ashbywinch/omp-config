@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 
 from tools.desk.errors import SourceUnknown
@@ -18,7 +19,8 @@ def _refused(result: subprocess.CompletedProcess[str]) -> bool:
     caller treats an unreadable list as unknown.
     """
     said = (result.stderr or result.stdout).strip().splitlines()
-    return result.returncode != 0 and bool(said) and said[-1].endswith("(HTTP 403)")
+    status = re.search(r"\(HTTP (\d+)\)\s*$", said[-1]) if said else None
+    return result.returncode != 0 and status is not None and status.group(1) == "403"
 
 
 class Contexts(Github):
@@ -92,8 +94,10 @@ class Contexts(Github):
     def _text(result: subprocess.CompletedProcess[str], reason: str) -> str:
         """A readable body, or ``SourceUnknown`` naming what GitHub said."""
         if result.returncode != 0:
+            # The last line carries gh's status; the ones before it are context,
+            # so this names the line that says why the read failed.
             said = (result.stderr or result.stdout).strip().splitlines()
-            raise SourceUnknown(f"{reason}: {said[0]}" if said else reason)
+            raise SourceUnknown(f"{reason}: {said[-1]}" if said else reason)
         return result.stdout
 
 
