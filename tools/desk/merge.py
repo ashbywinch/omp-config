@@ -10,13 +10,6 @@ from tools.desk.github import Github
 from tools.desk.model import MergeState, PullRequest, absent
 
 
-# Git decides the repository from GIT_DIR before it looks at the working
-# directory, so an inherited one makes every command below act on the caller's
-# checkout instead of `root`. A hook sets these; so does a session started from
-# one. The proof names its repository by `root`, so these are removed.
-_AMBIENT = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_PREFIX")
-
-
 class Merge(Github):
     """Reads a pull request's merge state, proving it locally when GitHub cannot.
 
@@ -95,9 +88,21 @@ class Merge(Github):
                 f"to prove {pull.slug}"
             )
 
-    def git(self, args: list[str]) -> subprocess.CompletedProcess[str]:
-        """One git command against `root`, wherever this process was started."""
-        env = {name: value for name, value in os.environ.items() if name not in _AMBIENT}
+    def git(
+        self,
+        args: list[str],
+        ambient: tuple[str, ...] = (
+            "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_PREFIX",
+        ),
+    ) -> subprocess.CompletedProcess[str]:
+        """One git command against `root`, wherever this process was started.
+
+        Git decides the repository from `GIT_DIR` before it looks at the working
+        directory, so an inherited one makes the command act on the caller's
+        checkout instead of `root`. A hook sets these, and so does a session
+        started from one. `ambient` names what is removed for the call.
+        """
+        env = {name: value for name, value in os.environ.items() if name not in ambient}
         return self.command(["git", *args], cwd=self.root, env=env)
 
     def _ask(self, args: list[str], reason: str) -> int:
