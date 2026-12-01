@@ -30,7 +30,6 @@ import os
 import sys
 import time
 from dataclasses import dataclass, field
-from pathlib import Path
 
 from tools.desk.checks import Checks
 from tools.desk.command import run
@@ -44,6 +43,7 @@ from tools.desk.pulls import PullRequests
 from tools.desk.readiness import evaluate
 from tools.desk.repository import Repository
 from tools.desk.threads import Threads, unanswered
+from tools.desk.wait import Wait
 
 
 class WatchError(Exception):
@@ -58,7 +58,6 @@ class Settings:
     interval: int
     timeout: int = 30
     send_timeout: int = 120
-    root: Path = Path(".")
     me: str = "omp-harness[bot]"
 
     @property
@@ -139,7 +138,9 @@ class Watcher:
         self.review_threads = Threads(repo, timeout)
         self.check_runs = Checks(repo, timeout)
         self.required_contexts = Contexts(repo, timeout)
-        self.merges = Merge(repo, timeout, self.settings.root)
+        # The watcher polls: an unknown merge state is held to the next pass
+        # rather than waited on inside this one.
+        self.merges = Merge(repo, timeout, Wait(budget_s=0))
 
     # ---- one pass --------------------------------------------------------
 
@@ -354,7 +355,6 @@ def settings_from(pr_arg: str, repo_arg: str | None, interval_arg: str) -> Setti
         interval=int(interval_arg),
         timeout=timeout,
         send_timeout=send_timeout,
-        root=Path(os.environ.get("PR_READY_ROOT", ".")).resolve(),
         me=answering_login(),
     )
 

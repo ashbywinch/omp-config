@@ -20,10 +20,11 @@ from tools.desk.checks import Checks, checks_from_pages
 from tools.desk.contexts import Contexts
 from tools.desk.errors import SourceUnknown
 from tools.desk.merge import Merge
-from tools.desk.model import Thread
+from tools.desk.model import PullRequest, Thread
 from tools.desk.pulls import PullRequests
 from tools.desk.repository import Repository
 from tools.desk.threads import Threads, unanswered
+from tools.desk.wait import Wait
 from tools.tests.desk_fakes import Fake
 
 
@@ -213,69 +214,20 @@ class RepositoryTest(ReaderTest):
             Repository(timeout=5).current()
 
 
-# Git exports these to a hook. Inherited, they point every command of this
-# module at the repository being pushed instead of the temporary one: a test
-# commit lands in the developer's checkout, and a fetch asks the wrong remote.
-_HOOK_VARS = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX", "GIT_COMMON_DIR")
-
-
-def setUpModule() -> None:
-    """Run these readers in a neutral git environment, hook or no hook.
-
-    `make check` is the pre-push hook, so the whole suite runs with git's hook
-    variables set. Every fixture here owns its own repository, and none of them
-    means to inherit the caller's.
-    """
-    for name in _HOOK_VARS:
-        os.environ.pop(name, None)
-
-
-def git(*args: str, cwd: Path) -> str:
-    """One git command with a fixed identity, independent of the caller's config."""
-    result = subprocess.run(
-        ["git", *args],
-        cwd=cwd,
-        capture_output=True,
-        text=True,
-        check=False,
-        env={
-            **{k: v for k, v in os.environ.items() if k not in _HOOK_VARS},
-            "GIT_AUTHOR_NAME": "test",
-            "GIT_AUTHOR_EMAIL": "test@example.com",
-            "GIT_COMMITTER_NAME": "test",
-            "GIT_COMMITTER_EMAIL": "test@example.com",
-            "GIT_CONFIG_GLOBAL": "/dev/null",
-            "GIT_CONFIG_SYSTEM": "/dev/null",
-        },
-    )
-    if result.returncode != 0:
-        raise AssertionError(f"git {' '.join(args)} failed: {result.stderr}")
-    return result.stdout.strip()
-
-
-class GitFixture:
-    """A bare origin and a clone of it, under one temporary directory."""
-
-    def __init__(self, testcase: unittest.TestCase) -> None:
-        self.dir = tempfile.TemporaryDirectory()
-        testcase.addCleanup(self.dir.cleanup)
-        self.root = Path(self.dir.name) / "repos"
-        self.root.mkdir()
-        self.origin = self.root / "origin.git"
-        git("init", "--bare", "-b", "main", str(self.origin), cwd=self.root)
-        seed = self.clone("seed")
-        (seed / "f.txt").write_text("one\n", encoding="utf-8")
-        git("add", "f.txt", cwd=seed)
-        git("commit", "-m", "base", cwd=seed)
-        git("push", "origin", "main", cwd=seed)
-
-    def clone(self, name: str) -> Path:
-        path = self.root / name
-        git("clone", str(self.origin), str(path), cwd=self.root)
-        return path
+def pull_with(**overrides) -> PullRequest:
+    """A pull record, for a test that answers from its own list."""
+    fields = {
+        "number": 1, "repo": "owner/name", "state": "OPEN", "head": "a" * 40,
+        "base": "main", "url": "https://github.com/owner/name/pull/1",
+        "decision": "", "merge_state": "CLEAN", "draft": False,
+    }
+    fields.update(overrides)
+    return PullRequest(**fields)
 
 
 class MergeTest(ReaderTest):
+    """The merge fact is GitHub's answer, waited for; there is no second source."""
+
     def test_the_status_answers_without_git(self):
         for status, merges, behind in (
             ("CLEAN", True, False),
@@ -289,58 +241,56 @@ class MergeTest(ReaderTest):
                 state = Merge("owner/name", timeout=5).state(pull)
                 self.assertEqual((state.merges, state.behind), (merges, behind))
 
-    # lucidlint: ignore fakefs the subject is git's own merge-tree round trip through subprocess; a fake filesystem cannot host a real git origin.
-    def test_a_clean_head_is_proved_locally_when_github_says_unknown(self):
-        repos = GitFixture(self)
-        feature = repos.clone("feature")
-        (feature / "g.txt").write_text("new\n", encoding="utf-8")
-        git("add", "g.txt", cwd=feature)
-        git("commit", "-m", "feature", cwd=feature)
-        head = git("rev-parse", "HEAD", cwd=feature)
-        self.fake(merge_state="UNKNOWN", head=head)
+    def test_an_unknown_state_is_reread_until_github_answers(self):
+        self.fake(merge_state="UNKNOWN")
         pull = PullRequests("owner/name", timeout=5).view(1)
-        state = Merge("owner/name", timeout=5, root=feature).state(pull)
+        answered = [pull_with(merge_state="CLEAN"), pull_with(merge_state="CLEAN")]
+        state = Merge("owner/name", timeout=5, wait=Wait(interval_s=0)).state(
+            pull, reread=lambda: answered.pop(0)
+        )
         self.assertEqual((state.merges, state.behind), (True, False))
 
-    # lucidlint: ignore fakefs the subject is git's own merge-tree round trip through subprocess; a fake filesystem cannot host a real git origin.
-    def test_a_conflict_is_proved_locally_when_github_says_unknown(self):
-        repos = GitFixture(self)
-        feature = repos.clone("feature")
-        base = repos.clone("base")
-        (base / "f.txt").write_text("two\n", encoding="utf-8")
-        git("commit", "-am", "base edit", cwd=base)
-        git("push", "origin", "main", cwd=base)
-        (feature / "f.txt").write_text("three\n", encoding="utf-8")
-        git("commit", "-am", "feature edit", cwd=feature)
-        head = git("rev-parse", "HEAD", cwd=feature)
-        self.fake(merge_state="UNKNOWN", head=head)
-        pull = PullRequests("owner/name", timeout=5).view(1)
-        state = Merge("owner/name", timeout=5, root=feature).state(pull)
-        self.assertFalse(state.merges)
-        self.assertTrue(state.behind)
-
-    # lucidlint: ignore fakefs the subject is git's own merge-tree round trip through subprocess; a fake filesystem cannot host a real git origin.
-    def test_a_head_the_origin_does_not_have_is_named_as_the_fetch_failure(self):
-        repos = GitFixture(self)
-        feature = repos.clone("feature")
-        self.fake(merge_state="UNKNOWN", head="a" * 40)
+    def test_a_state_that_stays_unknown_names_the_wait(self):
+        self.fake(merge_state="UNKNOWN")
         pull = PullRequests("owner/name", timeout=5).view(1)
         with self.assertRaises(SourceUnknown) as caught:
-            Merge("owner/name", timeout=5, root=feature).state(pull)
-        self.assertIn("cannot fetch", str(caught.exception))
+            Merge("owner/name", timeout=5, wait=Wait(budget_s=0)).state(pull)
+        self.assertIn("has not computed the merge state", str(caught.exception))
 
-    def test_when_git_cannot_prove_it_either_the_read_raises(self):
-        repos = GitFixture(self)
-        self.fake(merge_state="UNKNOWN", head="a" * 40)
-        pull = PullRequests("owner/name", timeout=5).view(1)
-        with self.assertRaises(SourceUnknown):
-            Merge("owner/name", timeout=5, root=repos.root / "absent").state(pull)
+    def test_the_budget_is_time_spent_not_the_sleeps_asked_for(self):
+        """A sleep that runs long spends the budget; the named wait is elapsed time."""
+        sleeps: list[float] = []
+        elapsed = [0.0]
 
-    def test_an_unknown_status_without_a_head_is_unknown(self):
-        self.fake(merge_state="UNKNOWN", head="-")
+        def slow_sleep(seconds: float) -> None:
+            sleeps.append(seconds)
+            elapsed[0] += 10.0
+
+        merge = Merge(
+            "owner/name",
+            timeout=5,
+            wait=Wait(budget_s=5.0, interval_s=3.0, sleep=slow_sleep,
+                      clock=lambda: elapsed[0]),
+        )
+        with self.assertRaises(SourceUnknown) as caught:
+            merge.state(pull_with(merge_state="UNKNOWN"),
+                        reread=lambda: pull_with(merge_state="UNKNOWN"))
+        # One 10s sleep is over a 5s budget; counting intervals would have slept twice.
+        self.assertEqual(sleeps, [3.0])
+        self.assertIn("waited 10s", str(caught.exception))
+
+    def test_an_unknown_state_without_a_reread_raises(self):
+        self.fake(merge_state="UNKNOWN")
         pull = PullRequests("owner/name", timeout=5).view(1)
         with self.assertRaises(SourceUnknown):
             Merge("owner/name", timeout=5).state(pull)
+
+    def test_a_finished_pull_has_no_merge_question_left(self):
+        """A merged pull stops being computed; it is not an unknown state."""
+        self.fake(state="MERGED", merge_state="UNKNOWN")
+        pull = PullRequests("owner/name", timeout=5).view(1)
+        state = Merge("owner/name", timeout=5, wait=Wait(budget_s=0)).state(pull)
+        self.assertTrue(state.merges)
 
     def test_a_missing_base_is_unknown_not_origin_dash(self):
         self.fake(base="-")
