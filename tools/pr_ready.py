@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prove a PR's state before anyone calls it ready.
 
-    pr-ready <pr> [--repo owner/name] [--root path] [--me login]
+    pr-ready <pr> [--repo owner/name] [--me login]
 
 Exit status follows `grep`: 0 the PR is ready, 1 it is blocked, 2 the read
 failed, 3 the PR is merged or closed — there is nothing left to ready. `readiness.evaluate` decides from records; this file only gathers them
@@ -50,7 +50,7 @@ def report(pull: PullRequest, verdict: Verdict) -> str:
     return "\n".join(lines)
 
 
-def read(number: int, repo: str | None, root: Path, me: str) -> Reading:
+def read(number: int, repo: str | None, me: str) -> Reading:
     """The five records a verdict needs, or ``SourceUnknown`` if one cannot be read.
 
     Every read is in one function because a verdict is only worth deciding on a
@@ -63,7 +63,9 @@ def read(number: int, repo: str | None, root: Path, me: str) -> Reading:
         threads=unanswered(Threads(slug).all(number), me),
         checks=Checks(slug).on(pull.head),
         contexts=Contexts(slug).required(pull.base),
-        merge=Merge(slug, root=root).state(pull),
+        merge=Merge(slug).state(
+            pull, reread=lambda: PullRequests(slug).view(number)
+        ),
     )
 
 
@@ -71,13 +73,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("pr", type=int, help="pull request number")
     parser.add_argument("--repo", default=None, help="owner/name (default: this checkout)")
-    parser.add_argument("--root", default=".", help="checkout to prove the merge in")
     parser.add_argument("--me", default=None, help="login whose reply answers a thread")
     args = parser.parse_args()
 
     me = args.me or answering_login()
     try:
-        reading = read(args.pr, args.repo, Path(args.root), me)
+        reading = read(args.pr, args.repo, me)
     except SourceUnknown as exc:
         print(f"pr-ready: {exc}", file=sys.stderr)
         return 2

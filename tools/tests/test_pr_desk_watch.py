@@ -79,6 +79,13 @@ class NoticeTest(unittest.TestCase):
         self.fake.run()
         self.assertIn("is behind origin/main", self.fake.notices())
 
+    def test_an_uncomputed_merge_state_holds_readiness_instead_of_waiting(self):
+        """The watcher polls: an unknown state is the next pass's question."""
+        self.fake = self.fake_for(merge_state="UNKNOWN")
+        result = self.fake.run()
+        self.assertNotIn("ready for the person's review", self.fake.notices())
+        self.assertIn("has not computed the merge state", result.stderr)
+
     def test_a_ready_pr_is_reported_with_its_link(self):
         self.fake = self.fake_for()
         self.fake.run()
@@ -125,7 +132,7 @@ class NoRepeatTest(unittest.TestCase):
         with mock.patch.dict(os.environ, self.fake.env()):
             settings = module.Settings(
                 pr=1, repo="owner/name", agent=AGENT, interval=1, timeout=5,
-                send_timeout=5, root=Path("."),
+                send_timeout=5,
             )
             watcher = module.Watcher(settings=settings)
             for _ in range(count):
@@ -141,7 +148,7 @@ class NoRepeatTest(unittest.TestCase):
         with mock.patch.dict(os.environ, self.fake.env()):
             settings = module.Settings(
                 pr=1, repo="owner/name", agent=AGENT, interval=1, timeout=5,
-                send_timeout=5, root=Path("."),
+                send_timeout=5,
             )
             watcher = module.Watcher(settings=settings)
             watcher.pass_once()
@@ -161,7 +168,7 @@ class SendTest(unittest.TestCase):
     def settings(self, send_timeout: int = 5):
         return self.module.Settings(
             pr=1, repo="owner/name", agent=AGENT, interval=1, timeout=5,
-            send_timeout=send_timeout, root=Path("."),
+            send_timeout=send_timeout,
         )
 
     def watch(self, fake: Fake, passes: int, send_timeout: int = 5) -> None:
@@ -211,7 +218,7 @@ class RestartTest(unittest.TestCase):
     def settings(self, module):
         return module.Settings(
             pr=1, repo="owner/name", agent=AGENT, interval=1, timeout=5,
-            send_timeout=5, root=Path("."),
+            send_timeout=5,
         )
 
     def test_a_second_watcher_sends_no_duplicate(self):
