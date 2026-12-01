@@ -63,7 +63,8 @@ message goes there, because that session is also the person's channel.
 `PR_DESK_AGENT` is never taken from `PASEO_AGENT_ID`: a spawned session inherits
 its parent's value, so the owner is named.
 
-Never approve, never resolve a review thread, never merge, and do not run
+Never approve, never merge, and never mark a review thread resolved; the desk
+has no thread-resolution permission (`skill://pr-workflow` §5a). Do not run
 `gh pr merge`. The author identity is handled by the `gh` shim; the desk does
 not check it.
 
