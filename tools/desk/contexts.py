@@ -17,9 +17,8 @@ def _refused(result: subprocess.CompletedProcess[str]) -> bool:
     for any other reason still means the required list cannot be read, and the
     caller treats an unreadable list as unknown.
     """
-    return result.returncode != 0 and "(HTTP 403)" in (
-        result.stdout + result.stderr
-    )
+    said = (result.stderr or result.stdout).strip().splitlines()
+    return result.returncode != 0 and bool(said) and said[-1].endswith("(HTTP 403)")
 
 
 class Contexts(Github):
