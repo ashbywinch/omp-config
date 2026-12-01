@@ -34,7 +34,7 @@ clean:
 | required contexts | every check counts for the check notice; readiness is held |
 | check runs | the check notice and readiness are held |
 | review threads | the thread notice and readiness are held |
-| the merge | `UNKNOWN` is proved with `git fetch` and `git merge-tree`; when that cannot answer, readiness is held |
+| the merge | `UNKNOWN` is GitHub still computing it: `pr-ready` waits and re-reads, the watcher holds readiness to its next pass |
 
 ## Four notices, each with a key
 
