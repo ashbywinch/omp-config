@@ -27,18 +27,17 @@ from tools.desk.readiness import evaluate
 from tools.desk.repository import Repository
 from tools.desk.threads import Threads, unanswered
 
-def next_step(verdict: Verdict) -> str:
-    fixes = {
-        "head": "push the head, or read the PR again",
-        "checks": "run the failing check again, or fix what it reports",
-        "merge": "merge the base in and resolve the conflict, then push",
-        "threads": "answer every thread the reviewer opened, and resolve none of them",
-        "draft": "mark the PR ready for review",
-    }
-    broken = [fixes[fact.name] for fact in verdict.facts if not fact.ok]
-    if not broken:
-        return "the merge is the user's to make"
-    return "; ".join(broken)
+def verdict_line(verdict: Verdict) -> str:
+    """The answer, and what is missing, in the reader's words.
+
+    The failing facts already say what is wrong — "9 unanswered thread(s)",
+    "behind origin/main" — so the line repeats them rather than telling an agent
+    what to do about them.
+    """
+    if verdict.ready:
+        return "READY FOR APPROVAL"
+    missing = "; ".join(fact.detail for fact in verdict.facts if not fact.ok)
+    return f"NOT READY: {missing}"
 
 
 def report(pull: PullRequest, verdict: Verdict) -> str:
@@ -47,10 +46,7 @@ def report(pull: PullRequest, verdict: Verdict) -> str:
         f"  {fact.name:7} {'ok   ' if fact.ok else 'FAIL '} {fact.detail}"
         for fact in verdict.facts
     ]
-    # One fact failing makes the whole answer not-ready, and the word says so:
-    # "ready, except for the threads" is the sentence this replaces.
-    verdict_word = "READY FOR APPROVAL" if verdict.ready else "NOT READY FOR APPROVAL"
-    lines += [f"{verdict_word}: {next_step(verdict)}"]
+    lines += [verdict_line(verdict)]
     return "\n".join(lines)
 
 

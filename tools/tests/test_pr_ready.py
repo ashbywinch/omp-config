@@ -37,7 +37,7 @@ class ReadyTest(unittest.TestCase):
         self.fake(required=["self-check"])
         result = self.run_cli()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("READY FOR APPROVAL:", result.stdout)
+        self.assertIn("READY FOR APPROVAL", result.stdout)
         self.assertIn("no unanswered threads", result.stdout)
 
     def test_a_finished_pr_is_named_instead_of_judged(self):
@@ -56,7 +56,7 @@ class ReadyTest(unittest.TestCase):
         )
         result = self.run_cli()
         self.assertEqual(result.returncode, 1)
-        self.assertIn("NOT READY FOR APPROVAL:", result.stdout)
+        self.assertIn("NOT READY: self-check did not pass (failure)", result.stdout)
         self.assertIn("self-check did not pass (failure)", result.stdout)
 
     def test_a_required_context_with_no_run_blocks(self):
