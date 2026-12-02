@@ -31,6 +31,10 @@ on:
         description: merge, squash or rebase.
         type: string
         default: merge
+      merge_timeout_seconds:
+        description: How long to wait for an asynchronous merge to land.
+        type: number
+        default: 300
   pull_request_review:
     types: [submitted]
   pull_request:
@@ -98,6 +102,10 @@ jobs:
           # The check run this job creates is named "<caller job> / <this job>";
           # read_checks uses the last segment to recognise its own past attempts.
           JOB_NAME: ${{ github.job }}
+          # `merge-async` runs in the background, and a stack merges every open
+          # downstack PR with it. Set `merge_timeout_seconds` on the caller to
+          # widen the wait.
+          MERGE_TIMEOUT_SECONDS: ${{ inputs.merge_timeout_seconds || 300 }}
         run: |
           set -euo pipefail
 
@@ -109,6 +117,12 @@ jobs:
             echo "no pull request for this event — nothing to do"; exit 0
           fi
           echo "evaluating PR #$pr"
+
+          # One head, captured once: every check is read against it and the merge
+          # is pinned to it with `sha`, so a push during the wait cannot land a
+          # commit nobody read. A head that moves is not merged here — its own
+          # `synchronize` run is already on its way.
+          head_sha=$(gh api "repos/$REPO/pulls/$pr" --jq '.head.sha') || exit 3
 
           # Everything below is re-read rather than remembered: this job can wait
           # fifteen minutes, and an approval, a check or a thread can change in
@@ -146,11 +160,10 @@ jobs:
           # every time it is superseded, and counting those blocks the merge on
           # work that was replaced by a green run.
           read_checks() {
-            local sha runs legacy
-            sha=$(gh api "repos/$REPO/pulls/$pr" --jq '.head.sha') || return 1
-            runs=$(gh api --paginate "repos/$REPO/commits/$sha/check-runs?per_page=100" \
+            local runs legacy
+            runs=$(gh api --paginate "repos/$REPO/commits/$head_sha/check-runs?per_page=100" \
               | jq --slurp '.') || return 1
-            legacy=$(gh api "repos/$REPO/commits/$sha/status" \
+            legacy=$(gh api "repos/$REPO/commits/$head_sha/status" \
               --jq 'if (.statuses | length) == 0 then "SUCCESS"
                     elif .state == "success" then "SUCCESS"
                     elif .state == "pending" then "PENDING"
@@ -306,11 +319,11 @@ jobs:
           # downstack pull requests with it, so the bottom PR no longer deadlocks
           # the ones above it.
           merge_async() {
-            local body
+            local body waited=0
             if ! body=$(gh api -X PUT "repos/$REPO/pulls/$pr/merge-async" \
               -f merge_action=direct_merge \
               -f merge_method="$MERGE_METHOD" \
-              -f sha="$(gh api "repos/$REPO/pulls/$pr" --jq .head.sha)" 2>&1); then
+              -f sha="$head_sha" 2>&1); then
               echo "$body"
               echo "::error::the async merge request was refused"
               return 1
@@ -318,15 +331,18 @@ jobs:
             echo "$body"
             # 200 means it is already merged; 202 means it is running. Poll the
             # pull request rather than the request id: the merge is what the
-            # person asked for, and `merged` is the answer either way.
-            for _ in $(seq 1 20); do
+            # person asked for, and `merged` is the answer either way. The head
+            # is pinned, so a push during the wait cancels the merge instead of
+            # landing a commit that was never read.
+            while [ "$waited" -lt "$MERGE_TIMEOUT_SECONDS" ]; do
               if [ "$(gh api "repos/$REPO/pulls/$pr" --jq .merged)" = "true" ]; then
                 echo "merged"
                 return 0
               fi
-              sleep 6
+              sleep 5
+              waited=$((waited + 5))
             done
-            echo "::error::the merge did not complete within 2 minutes"
+            echo "::error::the merge had not completed after ${MERGE_TIMEOUT_SECONDS}s; it may still land"
             return 1
           }
           merge_async
