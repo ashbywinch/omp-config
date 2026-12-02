@@ -37,11 +37,10 @@ require_security_review = true
 # the check; too low hides findings. 10 is the house balance.
 num_max_findings = 10
 extra_instructions = """
-A sentence's length is the words written in that sentence in the file. Count it
-by reading the sentence quoted in the finding: not the enclosing paragraph, not
-a list of ids spliced into it, not an f-string's rendered value, and not the
-code around it. A finding that a sentence exceeds 30 words quotes that one
-sentence and its count, and the count must match the quoted words.
+Do not judge sentence length. The repo's own docs check (`make docs`) counts
+every sentence in a doc or a skill and fails on one over 30 words with its path,
+line and count; a repo without that check owns the gap, not you. Never estimate
+a word count, and never report a sentence as too long from reading it.
 
 Every markdown file this PR changes — docs/, skills/, standards/, AGENTS.md, rules/, APPEND_SYSTEM.md — is a doc under review. Check each one against docs/writing-documentation.md and docs/documentation-structure.md. Report every violation as its own finding with path:line and the rule it breaks, quoting the rule's words. Never report a doc as compliant unless you checked it against both.
 
