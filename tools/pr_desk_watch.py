@@ -302,14 +302,29 @@ class Watcher:
             return
         self.notices.announce("ready", pull.head, self._ready_notice(pull))
 
+    def _unresolved_note(self) -> str:
+        """The threads GitHub still counts unresolved, for a ready notice."""
+        try:
+            threads = self.review_threads.all(self.settings.pr)
+        except SourceUnknown:
+            return "; unresolved threads unread"
+        open_threads = sum(1 for thread in threads if not thread.resolved)
+        if not open_threads:
+            return ""
+        return (f"; {open_threads} thread(s) still to resolve — the merge waits "
+                "on that click")
+
     def _ready_notice(self, pull: PullRequest) -> str:
         """The ready notice; approval changes what is left to say, not whether."""
         if pull.decision == "APPROVED":
+            # Approved is not mergeable: the merge gate also counts threads
+            # nobody has resolved, and answering one does not resolve it.
+            pending = self._unresolved_note()
             return (
                 f"PR {self.settings.slug} is approved and clean — {pull.url} "
                 f"(head {pull.head[:7]}: merges cleanly into origin/{pull.base}, "
-                "required checks green, no unanswered threads). Nothing "
-                "outstanding; the merge is the person's."
+                f"required checks green, no unanswered threads){pending}. The "
+                "merge is the person's."
             )
         return (
             f"PR {self.settings.slug} is ready for the person's review — "

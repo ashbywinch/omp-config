@@ -26,7 +26,7 @@ def evaluate(reading: Reading) -> Verdict:
         _head(pull),
         _checks(reading.contexts, reading.checks),
         _merge(reading.merge),
-        _threads(reading.threads),
+        _threads(reading.threads, reading.unresolved),
         _draft(pull),
     ]
     return Verdict(ready=all(fact.ok for fact in facts), facts=facts)
@@ -89,13 +89,21 @@ def _merge(merge_state: MergeState) -> Fact:
     return Fact(name="merge", ok=True, detail=f"merges cleanly into {origin_base}")
 
 
-def _threads(threads: list[Thread]) -> Fact:
-    """A thread whose last voice is not mine is open work."""
+def _threads(threads: list[Thread], unresolved: int) -> Fact:
+    """A thread whose last voice is not mine is open work.
+
+    ``unresolved`` is GitHub's count of threads nobody has resolved. It does not
+    fail this fact: answering is the author's work and resolving is the
+    reviewer's verdict. The merge gate counts the second, so a ready verdict
+    names it rather than reporting nothing outstanding.
+    """
+    pending = f"{unresolved} unresolved" if unresolved else "none unresolved"
     if threads:
         return Fact(
-            name="threads", ok=False, detail=f"{len(threads)} unanswered thread(s)"
+            name="threads", ok=False,
+            detail=f"{len(threads)} unanswered thread(s), {pending}",
         )
-    return Fact(name="threads", ok=True, detail="no unanswered threads")
+    return Fact(name="threads", ok=True, detail=f"no unanswered threads, {pending}")
 
 
 def _draft(pull: PullRequest) -> Fact:
