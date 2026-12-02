@@ -251,9 +251,19 @@ class MergeTest(ReaderTest):
         self.assertFalse(Merge("owner/name", timeout=5).state(pull).behind)
 
     def test_commits_in_the_base_and_not_the_head_are_behind(self):
-        self.fake(merge_state="CLEAN", behind_by=3)
+        self.fake(merge_state="BEHIND", behind_by=3)
         pull = PullRequests("owner/name", timeout=5).view(1)
         self.assertTrue(Merge("owner/name", timeout=5).state(pull).behind)
+
+    def test_a_clean_status_is_not_behind_however_far_the_base_moved(self):
+        """`behind` is advice to update the branch, and a clean merge needs none.
+
+        The comparison costs a request, so it is asked for only when the status
+        says the merge is waiting on the branch.
+        """
+        self.fake(merge_state="CLEAN", behind_by=3)
+        pull = PullRequests("owner/name", timeout=5).view(1)
+        self.assertFalse(Merge("owner/name", timeout=5).state(pull).behind)
 
     def test_an_unreadable_comparison_is_unknown_not_not_behind(self):
         self.fake(merge_state="BEHIND", compare_rc=1)

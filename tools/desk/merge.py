@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from urllib.parse import quote
 
 from tools.desk.errors import SourceUnknown
 from tools.desk.github import Github
@@ -75,11 +76,17 @@ class Merge(Github):
         if pull.merge_state in self._UNKNOWN:
             return None
         merges = pull.merge_state != self._CONFLICT
-        return MergeState(
-            base=pull.base,
-            merges=merges,
-            behind=merges and self._behind(pull),
+        # The comparison is asked for only when the status claims BEHIND: the
+        # claim is the rare case, and confirming it from the commits is what
+        # keeps a recomputation in progress out of a notice. Every other state
+        # costs no request, and "behind" is advice to update the branch — which
+        # is only needed when GitHub says the merge waits on it.
+        behind = (
+            merges
+            and pull.merge_state == self._BEHIND
+            and self._behind(pull)
         )
+        return MergeState(base=pull.base, merges=merges, behind=behind)
 
     def _behind(self, pull: PullRequest) -> bool:
         """Whether the base holds commits the head does not, from ``compare``.
@@ -88,8 +95,10 @@ class Merge(Github):
         for a head that contains its base, however the merge service's
         recomputation reads at that moment.
         """
+        base = quote(pull.base, safe="/")
+        head = quote(pull.head, safe="/")
         out = self.gh(
-            ["api", f"repos/{self.repo}/compare/{pull.base}...{pull.head}"],
+            ["api", f"repos/{self.repo}/compare/{base}...{head}"],
             f"cannot compare {pull.slug} with {pull.base}",
         )
         try:
