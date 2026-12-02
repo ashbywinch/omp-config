@@ -127,10 +127,9 @@ jobs:
           # Everything below is re-read rather than remembered: this job can wait
           # fifteen minutes, and an approval, a check or a thread can change in
           # that time. Deciding on a stale value is how a PR merges on an approval
-          # that was withdrawn. The head is the one thing pinned rather than
-          # re-read: the checks are read against it and the merge names it, so the
-          # two cannot describe different commits. A head that moves is caught
-          # before the merge below and left to its own run.
+          # that was withdrawn. The head is pinned: the checks are read against
+          # it and the merge names it, and a head that moves is caught before the
+          # merge below.
 
           CI_WORKFLOW=ci.yml
 
@@ -348,9 +347,7 @@ jobs:
             echo "::error::the merge had not completed after ${MERGE_TIMEOUT_SECONDS}s; it may still land"
             return 1
           }
-          # The head as it stands now, against the one every check above was read
-          # against. A push during the wait has its own `synchronize` run, so this
-          # one stops rather than merging a commit it never looked at.
+          # The head now, against the pinned one: not equal stops the merge.
           if [ "$(gh api "repos/$REPO/pulls/$pr" --jq '.head.sha')" != "$head_sha" ]; then
             echo "the head moved while waiting — its own run decides"; exit 0
           fi
