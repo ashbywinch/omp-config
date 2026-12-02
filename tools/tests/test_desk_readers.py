@@ -53,7 +53,6 @@ class PullRequestTest(ReaderTest):
         self.assertEqual(pull.decision, "APPROVED")
         self.assertEqual(pull.merge_state, "BEHIND")
         self.assertFalse(pull.draft)
-        self.assertTrue(pull.behind)
         self.assertFalse(pull.finished)
 
     def test_a_failed_view_is_unknown_not_an_empty_record(self):
@@ -229,17 +228,38 @@ class MergeTest(ReaderTest):
     """The merge fact is GitHub's answer, waited for; there is no second source."""
 
     def test_the_status_answers_without_git(self):
-        for status, merges, behind in (
-            ("CLEAN", True, False),
-            ("BLOCKED", True, False),
-            ("BEHIND", True, True),
-            ("DIRTY", False, False),
+        for status, merges in (
+            ("CLEAN", True),
+            ("BLOCKED", True),
+            ("BEHIND", True),
+            ("DIRTY", False),
         ):
             with self.subTest(status=status):
-                self.fake(merge_state=status)
+                self.fake(merge_state=status, behind_by=0)
                 pull = PullRequests("owner/name", timeout=5).view(1)
                 state = Merge("owner/name", timeout=5).state(pull)
-                self.assertEqual((state.merges, state.behind), (merges, behind))
+                self.assertEqual((state.merges, state.behind), (merges, False))
+
+    def test_behind_is_the_comparison_not_the_merge_status(self):
+        """A status of BEHIND with nothing behind it is not a notice.
+
+        GitHub recomputes `mergeStateStatus` in the background after the base
+        moves and reports BEHIND while it does; the comparison is the answer.
+        """
+        self.fake(merge_state="BEHIND", behind_by=0)
+        pull = PullRequests("owner/name", timeout=5).view(1)
+        self.assertFalse(Merge("owner/name", timeout=5).state(pull).behind)
+
+    def test_commits_in_the_base_and_not_the_head_are_behind(self):
+        self.fake(merge_state="CLEAN", behind_by=3)
+        pull = PullRequests("owner/name", timeout=5).view(1)
+        self.assertTrue(Merge("owner/name", timeout=5).state(pull).behind)
+
+    def test_an_unreadable_comparison_is_unknown_not_not_behind(self):
+        self.fake(merge_state="BEHIND", compare_rc=1)
+        pull = PullRequests("owner/name", timeout=5).view(1)
+        with self.assertRaises(SourceUnknown):
+            Merge("owner/name", timeout=5).state(pull)
 
     def test_an_unknown_state_is_reread_until_github_answers(self):
         self.fake(merge_state="UNKNOWN")

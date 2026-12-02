@@ -39,9 +39,6 @@ class PullRequest:
     def finished(self) -> bool:
         return self.state in ("MERGED", "CLOSED")
 
-    @property
-    def behind(self) -> bool:
-        return self.merge_state == "BEHIND"
 
 
 @dataclass(frozen=True)

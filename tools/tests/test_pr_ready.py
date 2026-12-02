@@ -72,10 +72,16 @@ class ReadyTest(unittest.TestCase):
         self.assertIn("2 unanswered thread(s)", result.stdout)
 
     def test_a_head_behind_its_base_blocks(self):
-        self.fake(merge_state="BEHIND")
+        self.fake(merge_state="BEHIND", behind_by=2)
         result = self.run_cli()
         self.assertEqual(result.returncode, 1)
         self.assertIn("behind origin/main", result.stdout)
+
+    def test_a_status_of_behind_with_nothing_behind_it_does_not_block(self):
+        self.fake(merge_state="BEHIND", behind_by=0)
+        result = self.run_cli()
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("merges cleanly into origin/main", result.stdout)
 
     def test_a_draft_blocks(self):
         self.fake(draft=True)

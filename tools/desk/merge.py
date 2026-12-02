@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
 
 from tools.desk.errors import SourceUnknown
@@ -16,6 +17,12 @@ class Merge(Github):
     ``mergeStateStatus`` is GitHub's answer about the pull request itself: the
     service that performs the merge works it out against the current base. It is
     computed asynchronously, so a head pushed a moment ago answers ``UNKNOWN``.
+
+    ``BEHIND`` is not read from that field. The merge service recomputes it in
+    the background after the base moves, and during that window it reports
+    ``BEHIND`` for a head that already contains the base — a notice to update a
+    branch that needs nothing. ``compare`` answers the same question from the
+    commits, so behind means ``behind_by > 0`` and nothing else.
 
     ``UNKNOWN`` is not a verdict. The read waits for GitHub to finish, re-reading
     the pull at ``Wait.interval_s`` for up to ``Wait.budget_s`` of elapsed time,
@@ -67,8 +74,31 @@ class Merge(Github):
         """The state ``mergeStateStatus`` names, or None while it is unknown."""
         if pull.merge_state in self._UNKNOWN:
             return None
+        merges = pull.merge_state != self._CONFLICT
         return MergeState(
             base=pull.base,
-            merges=pull.merge_state != self._CONFLICT,
-            behind=pull.merge_state == self._BEHIND,
+            merges=merges,
+            behind=merges and self._behind(pull),
         )
+
+    def _behind(self, pull: PullRequest) -> bool:
+        """Whether the base holds commits the head does not, from ``compare``.
+
+        One request, and the number is the whole answer: ``behind_by`` is zero
+        for a head that contains its base, however the merge service's
+        recomputation reads at that moment.
+        """
+        out = self.gh(
+            ["api", f"repos/{self.repo}/compare/{pull.base}...{pull.head}"],
+            f"cannot compare {pull.slug} with {pull.base}",
+        )
+        try:
+            payload = json.loads(out)
+            behind_by = payload["behind_by"]
+        except (json.JSONDecodeError, KeyError, TypeError) as exc:
+            raise SourceUnknown(
+                f"GitHub returned no comparison for {pull.slug}"
+            ) from exc
+        if not isinstance(behind_by, int):
+            raise SourceUnknown(f"GitHub returned no behind count for {pull.slug}")
+        return behind_by > 0
