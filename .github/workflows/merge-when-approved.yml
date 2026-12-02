@@ -127,8 +127,7 @@ jobs:
           # Everything below is re-read rather than remembered: this job can wait
           # fifteen minutes, and an approval, a check or a thread can change in
           # that time. Deciding on a stale value is how a PR merges on an approval
-          # that was withdrawn. The head is pinned: the checks and the merge
-          # both name it.
+          # that was withdrawn.
 
           CI_WORKFLOW=ci.yml
 
@@ -346,7 +345,6 @@ jobs:
             echo "::error::the merge had not completed after ${MERGE_TIMEOUT_SECONDS}s; it may still land"
             return 1
           }
-          # The head now, against the pinned one.
           if [ "$(gh api "repos/$REPO/pulls/$pr" --jq '.head.sha')" != "$head_sha" ]; then
             echo "the head moved while waiting — its own run decides"; exit 0
           fi
