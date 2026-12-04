@@ -108,6 +108,9 @@ class Reading:
     checks: list[Check]
     contexts: list[str]
     merge: MergeState
+    # Unanswered is the author's job; unresolved is the merge gate's, and the
+    # two differ: an answered thread stays unresolved until a person says so.
+    unresolved: int = 0
 
     def __post_init__(self) -> None:
         if None in (
