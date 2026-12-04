@@ -46,10 +46,10 @@ Read the target skill/plan and adopt its expert role. For example, if the sessio
 
 Run the target skill/plan with full focus. Track progress and capture outputs.
 
-The calendar block names the session, not the work inside it. The project's
-`AGENTS.md` routing table names the skill for the work itself — a reconciliation,
-a filing, a letter in someone's voice. **Load that skill before starting the
-work.**
+The calendar block names the session, not the work inside it. Every skill the
+harness lists carries a description; the one whose description fits the work
+itself governs it — a reconciliation, a filing, a letter in someone's voice.
+**Load that skill before starting the work.**
 
 **Watch for:**
 - User corrections or process redirections — flag for later improvement
