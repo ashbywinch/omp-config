@@ -94,11 +94,16 @@ so the notice and the merger agree.
 
 ## The tools exit like grep
 
-`pr-ready` and `pr-threads` are displays over the library. Exit 0 means the
-condition holds (READY FOR APPROVAL, no unanswered thread), 1 means it does not
-(NOT READY, threads to answer), 2 is a failed read to retry, and 3 is a merged
-or closed PR. The watcher calls the library's functions, never these tools'
-exit codes.
+`pr-ready` and `pr-threads` are displays over the library. Both exit like `grep`:
+
+| Exit | Meaning |
+|---|---|
+| 0 | the condition holds (READY FOR APPROVAL, no unanswered thread) |
+| 1 | it does not (NOT READY, threads to answer) |
+| 2 | the read failed; retry it |
+| 3 | the PR is merged or closed |
+
+The watcher calls the library's functions, never these tools' exit codes.
 
 ## Why the check list is reduced in the reader
 
