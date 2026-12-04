@@ -27,7 +27,7 @@ from tools.desk.readiness import evaluate
 from tools.desk.repository import Repository
 from tools.desk.threads import Threads, unanswered
 
-def next_step(verdict: Verdict) -> str:
+def next_step(verdict: Verdict, unresolved: int = 0) -> str:
     fixes = {
         "head": "push the head, or read the PR again",
         "checks": "run the failing check again, or fix what it reports",
@@ -37,18 +37,23 @@ def next_step(verdict: Verdict) -> str:
     }
     broken = [fixes[fact.name] for fact in verdict.facts if not fact.ok]
     if not broken:
+        if unresolved:
+            # Approved and green is not mergeable while a thread is unresolved:
+            # the merge gate counts those, and only a person closes one.
+            return (f"hand it over — {unresolved} thread(s) still to resolve "
+                    "before the merge")
         return "hand it over: the merge is the user's to make"
     return "blocked — " + "; ".join(broken)
 
 
-def report(pull: PullRequest, verdict: Verdict) -> str:
+def report(pull: PullRequest, verdict: Verdict, unresolved: int = 0) -> str:
     lines = [f"PR {pull.number} ({pull.repo}) @ {pull.head[:12] or 'unknown'}"]
     lines += [
         f"  {fact.name:7} {'ok   ' if fact.ok else 'FAIL '} {fact.detail}"
         for fact in verdict.facts
     ]
     verdict_word = "READY" if verdict.ready else "BLOCKED"
-    lines += [f"{verdict_word}: {next_step(verdict)}"]
+    lines += [f"{verdict_word}: {next_step(verdict, unresolved)}"]
     return "\n".join(lines)
 
 
@@ -60,9 +65,11 @@ def read(number: int, repo: str | None, me: str) -> Reading:
     """
     pull = PullRequests(repo or Repository().current()).view(number)
     slug = pull.repo
+    all_threads = Threads(slug).all(number)
     return Reading(
         pull=pull,
-        threads=unanswered(Threads(slug).all(number), me),
+        threads=unanswered(all_threads, me),
+        unresolved=sum(1 for thread in all_threads if not thread.resolved),
         checks=Checks(slug).on(pull.head),
         contexts=Contexts(slug).required(pull.base),
         merge=Merge(slug).state(
@@ -93,7 +100,7 @@ def main() -> int:
         return 3
 
     verdict = evaluate(reading)
-    print(report(reading.pull, verdict))
+    print(report(reading.pull, verdict, reading.unresolved))
     return 0 if verdict.ready else 1
 
 
