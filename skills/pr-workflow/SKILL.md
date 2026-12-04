@@ -247,11 +247,20 @@ agent's.
   judgement from the person who made the point. A thread shows as
   `outstanding` precisely because somebody has not yet agreed it is done.
 
-### 5b. Never Push While a Review Is in Flight
+### 5b. Never Push While a Review Is in Flight, and Never Rebase Mid-Review
 
 A push re-triggers the AI review (`synchronize`). Pushing mid-run discards the
 in-flight run's review — a full generation already burned — and splits the
 review of its findings from the review of your fixes.
+
+**Never rebase a branch under review.** The reviewer is incremental: it reviews
+the commits since the last one it reviewed, found by ancestry. A rebase rewrites
+every id, so the whole branch reads as new and every finding is raised again
+with a new comment, because the lines moved.
+
+Catch up with `gh pr update-branch` (a merge commit) or `git merge
+origin/<base>`. Rebase once, before the first review; after that push ordinary
+commits, and expect a full re-review when a rebase is unavoidable.
 
 The loop, one push per pass:
 
