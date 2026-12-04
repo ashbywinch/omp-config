@@ -18,8 +18,9 @@ report what it printed. Do not summarise an earlier run: the user's last
 message can have changed the answer.
 
 Both tools exit like `grep`: 0 the condition holds (no unanswered thread;
-READY), 1 it does not (threads to answer; BLOCKED), 2 the read failed, 3 the PR
-is merged or closed. Treat a 2 as a retry — never report it as blocked or clean.
+READY FOR APPROVAL), 1 it does not (threads to answer; NOT READY FOR
+APPROVAL), 2 the read failed, 3 the PR is merged or closed. Treat a 2 as a
+retry — never report it as ready or not ready.
 
 A merged or closed PR is named in one line and exits 3, because it is finished
 rather than blocked: its head is behind its base by definition, so printing the
@@ -28,10 +29,16 @@ alone must be able to tell the two apart.
 
 ## Five facts, each its own failure
 
-A head that is a commit, required checks green, a merge that is clean and
-current, answered threads and a non-draft PR are separate claims. One failing
-blocks the PR whatever the others say. An empty required-check list passes: no
-check was asked for.
+**Never call a PR ready while a fact fails.** The five are separate claims: a
+head that is a commit, required checks green, a merge that is clean and current,
+answered threads, and a non-draft PR. One failing blocks the PR whatever the
+others say. An empty required-check list passes: no check was asked for. The
+last line is the tool's, in the failing facts' own words:
+
+```
+✓ READY FOR APPROVAL
+✗ NOT READY: self-check did not pass (failure)
+```
 
 **Behind the base is not ready.** The base is `origin/<base>`, never a local
 branch of that name. A PR behind its base is not ready: merging it drops the

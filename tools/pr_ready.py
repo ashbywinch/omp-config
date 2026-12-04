@@ -27,23 +27,23 @@ from tools.desk.readiness import evaluate
 from tools.desk.repository import Repository
 from tools.desk.threads import Threads, unanswered
 
-def next_step(verdict: Verdict, unresolved: int = 0) -> str:
-    fixes = {
-        "head": "push the head, or read the PR again",
-        "checks": "run the failing check again, or fix what it reports",
-        "merge": "merge the base in and resolve the conflict, then push",
-        "threads": "answer every thread the reviewer opened, and resolve none of them",
-        "draft": "mark the PR ready for review",
-    }
-    broken = [fixes[fact.name] for fact in verdict.facts if not fact.ok]
-    if not broken:
-        if unresolved:
-            # Approved and green is not mergeable while a thread is unresolved:
-            # the merge gate counts those, and only a person closes one.
-            return (f"hand it over — {unresolved} thread(s) still to resolve "
-                    "before the merge")
-        return "hand it over: the merge is the user's to make"
-    return "blocked — " + "; ".join(broken)
+def verdict_line(verdict: Verdict, unresolved: int = 0) -> str:
+    """The answer, and what is missing, in the reader's words.
+
+    The failing facts already say what is wrong — "9 unanswered thread(s)",
+    "behind origin/main" — so the line repeats them rather than telling an agent
+    what to do about them. A thread still open is not a failing fact: the verdict
+    is the person's to give, so it is named beside the answer, not instead of it.
+    """
+    if not verdict.ready:
+        missing = "; ".join(fact.detail for fact in verdict.facts if not fact.ok)
+        return f"NOT READY: {missing}"
+    if unresolved:
+        # Approved and green is not mergeable while a thread is unresolved:
+        # the merge gate counts those, and only a person closes one.
+        return (f"READY FOR APPROVAL — {unresolved} thread(s) still to resolve "
+                "before the merge")
+    return "READY FOR APPROVAL"
 
 
 def report(pull: PullRequest, verdict: Verdict, unresolved: int = 0) -> str:
@@ -52,8 +52,7 @@ def report(pull: PullRequest, verdict: Verdict, unresolved: int = 0) -> str:
         f"  {fact.name:7} {'ok   ' if fact.ok else 'FAIL '} {fact.detail}"
         for fact in verdict.facts
     ]
-    verdict_word = "READY" if verdict.ready else "BLOCKED"
-    lines += [f"{verdict_word}: {next_step(verdict, unresolved)}"]
+    lines += [verdict_line(verdict, unresolved)]
     return "\n".join(lines)
 
 

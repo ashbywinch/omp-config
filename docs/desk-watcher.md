@@ -94,10 +94,9 @@ so the notice and the merger agree.
 
 ## The tools exit like grep
 
-`pr-ready` and `pr-threads` are displays over the library. Exit 0 means the
-condition holds (READY, no unanswered thread), 1 means it does not (BLOCKED,
-threads to answer), and 2 or above means the tool failed. The watcher calls the
-library's functions, never these tools' exit codes.
+`pr-ready` and `pr-threads` are displays over the library. What each exit code
+means is stated once, in `skill://pr-state`. The watcher calls the library's
+functions, never these tools' exit codes.
 
 ## Why the check list is reduced in the reader
 
