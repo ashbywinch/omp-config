@@ -151,18 +151,27 @@ interface helps users get it right, a separate doc may be redundant.
 
 ## A docstring says what the code cannot
 
-The name says what the function is. The types say what goes in and what comes
-out. The body says what it does. A docstring carries only what none of those
-can. Three things qualify. Why the interface has the shape it has. An invariant
-the types cannot express. A fact from outside the program that a reader could
-not otherwise know.
+**Never repeat in a docstring what the code already says.** The name says what
+the function is, the types say what goes in and comes out, and the body says
+what it does. A docstring carries only what none of those can.
 
-Three things it is not:
+Write three things, and only these:
 
-- **not the return value.** A signature with a return type has already said it.
-- **not the parameters.** The names and types have already said it.
-- **not the steps.** The body says them, and says them better, because it
+- **Write why the interface has the shape it has.**
+- **Write an invariant the types cannot express.**
+- **Write a fact from outside the program that a reader could not otherwise
+  know.**
+
+Never write these:
+
+- **Never the return value.** A signature with a return type has already said
+  it.
+- **Never the parameters.** The names and types have already said it.
+- **Never the steps.** The body says them, and says them better, because it
   cannot drift from itself.
+
+A docstring that does any of the three is a finding: it is a second copy of the
+code, and the copy is the one that goes stale.
 
 ```python
 def charges(statement: Statement) -> list[Charge]:
