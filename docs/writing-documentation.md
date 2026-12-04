@@ -208,14 +208,22 @@ stays green when it goes stale.
 Write what is true now, and give the reason when the reader could not work it out
 themselves: "Set the timeout to 30s, because a cold start can take 20s."
 
-Never write how it came to be — what changed, who decided, what failed before,
-when it happened. And never justify a rule whose reason is plain: "Do not copy a
-value into an unrelated field" needs no because-clause.
+**A sentence is history when it refers to a prior state, a change, a decision or
+its maker, or the date something happened.** Rewrite it as the rule that holds
+now, or delete it.
 
 ✗ "The timeout was raised from 5s to 30s after the March outage."
 
 ✓ "Set the timeout to 30s, because a cold start can take 20s and the shorter
 wait reports a failure that has not happened."
+
+**Do not justify a rule whose reason is plain.** "Do not copy a value into an
+unrelated field" needs no because-clause. This is not history — the sentence is
+present tense and true — it is a sentence the reader does not need.
+
+Test: if the explanation could be deleted without changing what the reader does,
+delete it. A sentence that survives that test and still explains nothing they can
+act on is history in effect, however it is worded.
 
 ## API keys never go in docs
 
@@ -241,10 +249,12 @@ fact and decision.
 - **Write the instruction, not an aphorism about it.** "When a task's date has
   passed, ask whether the work is still owed" is the rule. "A passed date is a
   question" is a sentence about the rule, and the reader cannot act on it.
-- **Name the actor and the action.** Do not open a sentence with an article for
-  something the reader has not met — "a passed date", "the urgent set". Say who
-  does what, or name the concrete object. A dangling article makes the reader
-  work out what the sentence is about before they can obey it.
+- **Introduce a thing before you refer to it.** The first mention names the
+  thing — "the `Receipt` column", "a written-off receipt". After it has been
+  named, "the X" is unambiguous. **Never write "the X" for something the reader
+  has not met**, wherever it falls in the sentence, and never for something the
+  reader met only in another doc. A dangling article makes the reader work out
+  what the sentence is about before they can obey it.
 - **Tell the reader what to do, and only what they need.** A doc earns its place
   by the action it enables: run this, set that, answer this question. Cut the
   rest, including the sentence that explains why the rule exists when the reason
@@ -299,6 +309,22 @@ costs time and can cause the wrong action.
 Give each kind its own sentence. Write "`cache.py` reads `cache.toml`
 at startup" as the fact. Write "edit that file, then run `cache gc`" as
 the command.
+
+**A fact is a present-tense statement that is true or false about the software as
+it stands.** "`cache.py` reads `cache.toml` at startup", "the export is in
+`Receipts/2026/06`", "the sheet has nine columns" are facts. The reader can
+check each one and act on it.
+
+Three things are not facts, whatever tense they are in:
+
+- **a metaphor** — "the sheet is the record", "the queue is the lungs of the
+  service". Say what is concrete: "the sheet holds every row the record
+  requires", or write the rule as a norm.
+- **an opinion** — "this is the cleanest shape", "the better approach". Say what
+  it does, or give the reason as a reason.
+- **a norm wearing a fact's clothes** — "the row keeps its gap visible" reports
+  an ought as an is. Write a rule with **must** or **should**: "a row must keep
+  its gap visible".
 
 Write each section by these rules:
 
@@ -377,5 +403,9 @@ Canonical pairs:
 - [ ] No weasel words (enable, leverage, robust, seamless, transparent)
 - [ ] No history lessons: no account of what changed, who decided, or what failed before
 - [ ] No aphorisms: each rule says what to do, not what it means
-- [ ] No dangling articles: every sentence names its actor or its concrete object
+- [ ] No dangling articles: every "the X" refers to an X named earlier in the doc
+- [ ] Every present-tense fact is checkable against the software as it stands
+- [ ] No metaphor, opinion, or norm wearing a fact's clothes; a rule says **must**
+      or **should**
+- [ ] A history sentence names no prior state, change, decision, maker, or date
 - [ ] Always-loaded files within the ~150–200 line ceiling
