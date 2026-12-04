@@ -46,6 +46,12 @@ Read the target skill/plan and adopt its expert role. For example, if the sessio
 
 Run the target skill/plan with full focus. Track progress and capture outputs.
 
+**Load the skill the work itself has.** The block names the session; the work
+inside it may have a skill of its own — reconciling a statement, filing a
+document, drafting in someone's voice — and the project's `AGENTS.md` routing
+table names them. Doing the work without it is how a rule that is already
+written gets broken twice.
+
 **Watch for:**
 - User corrections or process redirections — flag for later improvement
 - Scope creep ("while we're at it...") — note it, stay on track
