@@ -75,9 +75,15 @@ class NoticeTest(unittest.TestCase):
         self.assertIn("unreadable", result.stderr)
 
     def test_a_branch_behind_its_base_is_reported(self):
-        self.fake = self.fake_for(merge_state="BEHIND")
+        self.fake = self.fake_for(merge_state="BEHIND", behind_by=2)
         self.fake.run()
         self.assertIn("is behind origin/main", self.fake.notices())
+
+    def test_a_status_of_behind_with_nothing_behind_it_is_not_reported(self):
+        """GitHub reports BEHIND while it recomputes; the commits are the answer."""
+        self.fake = self.fake_for(merge_state="BEHIND", behind_by=0)
+        self.fake.run()
+        self.assertNotIn("is behind origin/main", self.fake.notices())
 
     def test_an_uncomputed_merge_state_holds_readiness_instead_of_waiting(self):
         """The watcher polls: an unknown state is the next pass's question."""

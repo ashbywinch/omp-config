@@ -253,7 +253,10 @@ class Watcher:
         )
 
     def report_behind(self, pull: PullRequest, merge_state: MergeState | None) -> None:
-        behind = merge_state.behind if merge_state is not None else pull.behind
+        # Only the comparison says a head is behind; a status read that failed
+        # has no behind to report, and `mergeStateStatus` alone is the field that
+        # reports BEHIND while GitHub recomputes it.
+        behind = merge_state is not None and merge_state.behind
         if not behind:
             self.notices.rearm("behind")
             return
