@@ -93,6 +93,14 @@ class Fake:
         (self.root / "rules.json").write_text(
             json.dumps(self.scenario.get("rules", [])), encoding="utf-8"
         )
+        # The behind count, from the comparison the reader asks for. A scenario
+        # states it directly: `behind_by=0` is a head that contains its base,
+        # whatever `mergeStateStatus` happens to say while GitHub recomputes.
+        (self.root / "compare.json").write_text(
+            json.dumps({"behind_by": self.scenario.get("behind_by", 0),
+                        "ahead_by": 1, "status": "ahead"}),
+            encoding="utf-8",
+        )
         thread_nodes = self.scenario.get(
             "thread_nodes", _thread_nodes(self.scenario.get("threads", []))
         )
@@ -139,6 +147,8 @@ class Fake:
         rules_said = refusal if rules_refused else "gh: read failed"
         repo_rc = self.scenario.get("repo_rc", 0)
         threads_rc = self.scenario.get("threads_rc", 0)
+        compare_rc = self.scenario.get("compare_rc", 0)
+        compare_said = refusal if compare_rc else "gh: read failed"
 
         gh = self.bin / "gh"
         gh.write_text(
@@ -149,12 +159,15 @@ class Fake:
             '  *check-runs*) if [ %d -ne 0 ]; then exit %d; fi; cat "$root/checks.json" ;;\n'
             '  *reviewThreads*) if [ %d -ne 0 ]; then exit %d; fi; cat "$root/threads.json" ;;\n'
             '  "api graphql"*) if [ %d -ne 0 ]; then echo "%s" >&2; exit %d; fi; cat "$root/contexts.json" ;;\n'
+            '  "api repos/"*"/compare/"*) if [ %d -ne 0 ]; then echo "%s" >&2; exit %d; fi; cat "$root/compare.json" ;;\n'
             '  "api repos"*) if [ %d -ne 0 ]; then echo "%s" >&2; exit %d; fi; cat "$root/rules.json" ;;\n'
             '  "repo view"*) if [ %d -ne 0 ]; then exit %d; fi; cat "$root/repo.json" ;;\n'
             '  *) echo "unexpected gh call: $*" >&2; exit 9 ;;\n'
             "esac\n"
             % (pull_rc, pull_rc, checks_rc, checks_rc, threads_rc, threads_rc,
-               contexts_rc, classic_said, contexts_rc, rules_rc, rules_said, rules_rc,
+               contexts_rc, classic_said, contexts_rc,
+               compare_rc, compare_said, compare_rc,
+               rules_rc, rules_said, rules_rc,
                repo_rc, repo_rc),
             encoding="utf-8",
         )
