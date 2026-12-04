@@ -250,11 +250,17 @@ fact and decision.
   passed, ask whether the work is still owed" is the rule. "A passed date is a
   question" is a sentence about the rule, and the reader cannot act on it.
 - **Introduce a thing before you refer to it.** The first mention names the
-  thing — "the `Receipt` column", "a written-off receipt". After it has been
-  named, "the X" is unambiguous. **Never write "the X" for something the reader
-  has not met**, wherever it falls in the sentence, and never for something the
-  reader met only in another doc. A dangling article makes the reader work out
-  what the sentence is about before they can obey it.
+  thing — "the `Receipt` column", "a written-off receipt", "`backup.py`". After
+  that, every referring word points back to what was named, in the same doc:
+  "the X", "it", "they", "them", "this", "that", "these", "those", "the former",
+  "the latter", "the same". **A referring word with nothing earlier in the doc to
+  point at is a dangling reference, whichever word it is** — the reader has to
+  guess, and a nearby noun of the right shape is often the wrong guess. Name the
+  thing again rather than leave a gap.
+
+  ✗ "It runs nightly." — what runs?
+  ✗ "Open it, then run `make check`." — open what?
+  ✓ "`backup.py` runs nightly. The job writes `data.db` and exits."
 - **Tell the reader what to do, and only what they need.** A doc earns its place
   by the action it enables: run this, set that, answer this question. Cut the
   rest, including the sentence that explains why the rule exists when the reason
@@ -338,8 +344,8 @@ Write each section by these rules:
 - **Write one idea per sentence.** Write each idea in its own sentence.
 - **Write in the active voice.** Write "`backup.py` writes `data.db`",
   not "`data.db` is written by `backup.py`".
-- **Make every noun knowable.** Write each noun so the reader can tell,
-  with the context they already have, which thing it refers to. Name the
+- **Make every noun and pronoun knowable.** Write each one so the reader can
+  tell, with the context they already have, which thing it refers to. Name the
   thing when the reader knows it. When they cannot know it, define or
   describe it, or link to where it is defined.
 - **Define terms at first use.** Explain each term in plain words where it
@@ -393,7 +399,7 @@ Canonical pairs:
 - [ ] Code shows a canonical ✗/✓ pair, not exhaustive cases
 - [ ] Facts and instructions are separate: facts describe the software, commands tell the reader what to do
 - [ ] Every rule is written as a command ("put", "name", "write", "do not")
-- [ ] Every noun's referent is knowable to the reader: name it, define or describe it, or link to its definition
+- [ ] Every noun's and pronoun's referent is knowable to the reader: name it, define or describe it, or link to its definition
 - [ ] The section's first sentence states the answer
 - [ ] The heading names what the section gives the reader
 - [ ] Each sentence says one thing, in the active voice
@@ -403,7 +409,8 @@ Canonical pairs:
 - [ ] No weasel words (enable, leverage, robust, seamless, transparent)
 - [ ] No history lessons: no account of what changed, who decided, or what failed before
 - [ ] No aphorisms: each rule says what to do, not what it means
-- [ ] No dangling articles: every "the X" refers to an X named earlier in the doc
+- [ ] No dangling references: every "the X", "it", "this" and its kin points at
+      something named earlier in the same doc
 - [ ] Every present-tense fact is checkable against the software as it stands
 - [ ] No metaphor, opinion, or norm wearing a fact's clothes; a rule says **must**
       or **should**
