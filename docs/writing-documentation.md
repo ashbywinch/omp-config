@@ -149,6 +149,52 @@ well-named function with a clear signature and a readable implementation
 is often its own best documentation. If the code is easy to read and the
 interface helps users get it right, a separate doc may be redundant.
 
+## A docstring says what the code cannot
+
+**Never repeat in a docstring what the code already says.** The name says what
+the function is, the types say what goes in and comes out, and the body says
+what it does. A docstring carries only what none of those can.
+
+Write three things, and only these:
+
+- **Write why the interface has the shape it has.**
+- **Write an invariant the types cannot express.**
+- **Write a fact from outside the program that a reader could not otherwise
+  know.**
+
+Never write these:
+
+- **Never the return value.** A signature with a return type has already said
+  it.
+- **Never the parameters.** The names and types have already said it.
+- **Never the steps.** The body says them, and says them better, because it
+  cannot drift from itself.
+
+A docstring that does any of the three is a finding: it is a second copy of the
+code, and the copy is the one that goes stale.
+
+```python
+def charges(statement: Statement) -> list[Charge]:
+    """Returns a list of Charge objects, one per row of the statement."""
+```
+✗ Says what `-> list[Charge]` and the name already say.
+
+```python
+def charges(statement: Statement) -> list[Charge]:
+    """Loops the rows, skips the first, converts each amount to Decimal, then
+    sorts by date."""
+```
+✗ Says what the body says, and will disagree with it the first time the body
+changes.
+
+```python
+def charges(statement: Statement) -> list[Charge]:
+    """In the bank's own order. The export's first row is a header, not a
+    charge, and a refund carries a negative amount rather than a flag."""
+```
+✓ None of it is in the name, the signature or a line of the body: it is the
+format's behaviour and the guarantee callers rely on.
+
 ## Prefer automated tests and readable code over documentation
 
 Where possible, write an automated test that proves the behaviour instead
