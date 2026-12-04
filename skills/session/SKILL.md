@@ -46,10 +46,9 @@ Read the target skill/plan and adopt its expert role. For example, if the sessio
 
 Run the target skill/plan with full focus. Track progress and capture outputs.
 
-The calendar block names the session, not the work inside it. Every skill in the
-list the harness shows at the start of a session carries a description; the one
-whose description fits the work itself governs it — a reconciliation, a filing,
-a letter in someone's voice. **Load that skill before starting the work.**
+**Before starting the work, load the skill whose description fits it.** A
+reconciliation, a filing and a letter in someone's voice each have one; the
+session block names only the session.
 
 **Watch for:**
 - User corrections or process redirections — flag for later improvement
