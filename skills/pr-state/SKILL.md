@@ -32,7 +32,13 @@ alone must be able to tell the two apart.
 **Never call a PR ready while a fact fails.** The five are separate claims: a
 head that is a commit, required checks green, a merge that is clean and current,
 answered threads, and a non-draft PR. One failing blocks the PR whatever the
-others say. An empty required-check list passes: no check was asked for.
+others say. An empty required-check list passes: no check was asked for. The
+last line is the tool's, in the failing facts' own words:
+
+```
+✓ READY FOR APPROVAL
+✗ NOT READY: self-check did not pass (failure)
+```
 
 **Behind the base is not ready.** The base is `origin/<base>`, never a local
 branch of that name. A PR behind its base is not ready: merging it drops the
