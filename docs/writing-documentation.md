@@ -149,6 +149,43 @@ well-named function with a clear signature and a readable implementation
 is often its own best documentation. If the code is easy to read and the
 interface helps users get it right, a separate doc may be redundant.
 
+## A docstring says what the code cannot
+
+The name says what the function is. The types say what goes in and what comes
+out. The body says what it does. A docstring carries only what none of those
+can. Three things qualify. Why the interface has the shape it has. An invariant
+the types cannot express. A fact from outside the program that a reader could
+not otherwise know.
+
+Three things it is not:
+
+- **not the return value.** A signature with a return type has already said it.
+- **not the parameters.** The names and types have already said it.
+- **not the steps.** The body says them, and says them better, because it
+  cannot drift from itself.
+
+```python
+def charges(statement: Statement) -> list[Charge]:
+    """Returns a list of Charge objects, one per row of the statement."""
+```
+✗ Says what `-> list[Charge]` and the name already say.
+
+```python
+def charges(statement: Statement) -> list[Charge]:
+    """Loops the rows, skips the first, converts each amount to Decimal, then
+    sorts by date."""
+```
+✗ Says what the body says, and will disagree with it the first time the body
+changes.
+
+```python
+def charges(statement: Statement) -> list[Charge]:
+    """In the bank's own order. The export's first row is a header, not a
+    charge, and a refund carries a negative amount rather than a flag."""
+```
+✓ None of it is in the name, the signature or a line of the body: it is the
+format's behaviour and the guarantee callers rely on.
+
 ## Prefer automated tests and readable code over documentation
 
 Where possible, write an automated test that proves the behaviour instead
