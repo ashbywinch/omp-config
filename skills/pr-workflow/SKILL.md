@@ -505,6 +505,11 @@ Every comment is evidence of confusion: the code's if the reviewer is right, the
 reviewer's if the code is. Either way, zoom out: read the file whole, look at the
 big picture, find what is actually confusing, and refactor that.
 
+**A cluster of refutations is the finding.** Two findings on one PR answered
+"the code is fine", or three threads on one seam, means the code is hard to see
+into: refactor the concept it keeps re-deriving before the next push, then
+answer what is left.
+
 `repeat-findings <pr>` lists the hunks a reviewer has already come back to.
 
 ### 12. Know When to Stop
