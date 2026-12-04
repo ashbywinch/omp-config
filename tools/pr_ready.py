@@ -27,26 +27,32 @@ from tools.desk.readiness import evaluate
 from tools.desk.repository import Repository
 from tools.desk.threads import Threads, unanswered
 
-def verdict_line(verdict: Verdict) -> str:
+def verdict_line(verdict: Verdict, unresolved: int = 0) -> str:
     """The answer, and what is missing, in the reader's words.
 
     The failing facts already say what is wrong — "9 unanswered thread(s)",
     "behind origin/main" — so the line repeats them rather than telling an agent
-    what to do about them.
+    what to do about them. A thread still open is not a failing fact: the verdict
+    is the person's to give, so it is named beside the answer, not instead of it.
     """
-    if verdict.ready:
-        return "READY FOR APPROVAL"
-    missing = "; ".join(fact.detail for fact in verdict.facts if not fact.ok)
-    return f"NOT READY: {missing}"
+    if not verdict.ready:
+        missing = "; ".join(fact.detail for fact in verdict.facts if not fact.ok)
+        return f"NOT READY: {missing}"
+    if unresolved:
+        # Approved and green is not mergeable while a thread is unresolved:
+        # the merge gate counts those, and only a person closes one.
+        return (f"READY FOR APPROVAL — {unresolved} thread(s) still to resolve "
+                "before the merge")
+    return "READY FOR APPROVAL"
 
 
-def report(pull: PullRequest, verdict: Verdict) -> str:
+def report(pull: PullRequest, verdict: Verdict, unresolved: int = 0) -> str:
     lines = [f"PR {pull.number} ({pull.repo}) @ {pull.head[:12] or 'unknown'}"]
     lines += [
         f"  {fact.name:7} {'ok   ' if fact.ok else 'FAIL '} {fact.detail}"
         for fact in verdict.facts
     ]
-    lines += [verdict_line(verdict)]
+    lines += [verdict_line(verdict, unresolved)]
     return "\n".join(lines)
 
 
@@ -58,9 +64,11 @@ def read(number: int, repo: str | None, me: str) -> Reading:
     """
     pull = PullRequests(repo or Repository().current()).view(number)
     slug = pull.repo
+    all_threads = Threads(slug).all(number)
     return Reading(
         pull=pull,
-        threads=unanswered(Threads(slug).all(number), me),
+        threads=unanswered(all_threads, me),
+        unresolved=sum(1 for thread in all_threads if not thread.resolved),
         checks=Checks(slug).on(pull.head),
         contexts=Contexts(slug).required(pull.base),
         merge=Merge(slug).state(
@@ -91,7 +99,7 @@ def main() -> int:
         return 3
 
     verdict = evaluate(reading)
-    print(report(reading.pull, verdict))
+    print(report(reading.pull, verdict, reading.unresolved))
     return 0 if verdict.ready else 1
 
 

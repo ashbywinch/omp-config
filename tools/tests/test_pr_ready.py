@@ -71,6 +71,20 @@ class ReadyTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("2 unanswered thread(s)", result.stdout)
 
+    def test_an_answered_but_unresolved_thread_is_named_in_the_ready_verdict(self):
+        """The merge gate counts resolution; a ready verdict must say so."""
+        self.fake(thread_nodes=[{
+            "id": "PRRC_1", "isResolved": False, "path": "f.py", "line": 1,
+            "comments": {"nodes": [
+                {"author": {"login": "reviewer"}, "body": "found"},
+                {"author": {"login": "omp-harness"}, "body": "answered"},
+            ]},
+        }])
+        result = self.run_cli()
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("1 unresolved", result.stdout)
+        self.assertIn("1 thread(s) still to resolve", result.stdout)
+
     def test_a_head_behind_its_base_blocks(self):
         self.fake(merge_state="BEHIND")
         result = self.run_cli()
