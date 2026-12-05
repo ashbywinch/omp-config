@@ -17,7 +17,7 @@
 SHELL := /bin/bash
 .SHELLFLAGS := -eu -o pipefail -c
 
-.PHONY: help setup deps uv-sync install-hooks install-lucidlint lucidlint run test test-e2e check lint lint-check lint-github typecheck typecheck-update-baseline format coverage clean merge-markers
+.PHONY: help setup deps uv-sync install-hooks install-lucidlint lucidlint run test test-e2e check lint lint-check lint-github typecheck typecheck-update-baseline format coverage clean merge-markers workflows
 
 # CHANGE: tool paths. uv is the package manager (installs itself if missing).
 PYTHON := .venv/bin/python
@@ -49,10 +49,12 @@ help:
 	@echo "  ${GREEN}make format${NC}       Auto-fix formatting issues"
 	@echo "  ${GREEN}make coverage${NC}     Run tests with coverage report"
 	@echo "  ${GREEN}make lucidlint${NC}    Run the pinned code-health gate (no baseline)"
+	@echo "  ${GREEN}make workflows${NC}    Check .github/ parses and has no scaffold placeholders"
 	@echo "  ${GREEN}make clean${NC}        Remove .venv and generated files"
 
 setup: deps install-hooks install-lucidlint
 	@[ -f .env ] || cp .env.example .env
+	@tools/check-workflows.sh --warn
 	@echo "${GREEN}✓ Setup complete${NC}"
 
 # What the CHECK targets actually need — no hook machinery. A check must
@@ -105,9 +107,9 @@ run: setup
 # The exact gate a push must pass — run identically by CI and the pre-push
 # hook (single source of truth; no test run — too slow for a hook, and CI's
 # `make test` already includes these).
-check: deps lint-check typecheck merge-markers lucidlint
+check: deps lint-check typecheck merge-markers workflows lucidlint
 
-test: deps lint-check typecheck merge-markers lucidlint
+test: deps lint-check typecheck merge-markers workflows lucidlint
 	@$(PYTEST) tests/ -q --tb=short
 
 test-e2e: deps lint-check
@@ -120,12 +122,20 @@ coverage: deps
 	@$(UV) run coverage html
 	@echo "${GREEN}Coverage report: htmlcov/index.html${NC}"
 
-lint: deps lint-check
+lint: deps lint-check workflows
 
 # A conflict marker that reached a commit is a merge stopped halfway: the file
 # is wrong, and nothing else reads it.
 merge-markers: deps
 	@tools/check-merge-markers.sh
+
+# GitHub parses every file in .github/workflows/ as a workflow and rejects a
+# bad expression with "workflow file issue" — which creates NO check run, so
+# the pull request looks green while the review bot silently never runs. This
+# also fails on the scaffold placeholders (<PROJECT>, {ACCOUNT_ID}/{GATEWAY})
+# until the repo's secret name and gateway are filled in.
+workflows: deps
+	@tools/check-workflows.sh
 
 lint-check: deps  # Shared with the pre-commit hook — single source of truth for the lint scope
 	@$(RUFF) check <pkg>/ tests/

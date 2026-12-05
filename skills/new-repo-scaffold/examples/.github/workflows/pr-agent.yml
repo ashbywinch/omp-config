@@ -53,6 +53,19 @@ jobs:
       pull-requests: write
       issues: write
     steps:
+      # Fail with the fix instead of a 401 from the gateway: an account with no
+      # secret and an account with a wrong one both surface as the same opaque
+      # API error from the action. Parse errors in this file are worse still —
+      # GitHub creates no check run at all — so `make workflows` gates those.
+      - name: Check the gateway secret is set
+        env:
+          REVIEW_KEY: ${{ secrets.<PROJECT>_API_KEY }}
+        run: |
+          if [ -z "$REVIEW_KEY" ]; then
+            echo "::error::<PROJECT>_API_KEY is not set on this repository — run: gh secret set <PROJECT>_API_KEY"
+            exit 1
+          fi
+
       # The house review image: upstream's release plus the org's patches
       # (currently the malformed-prediction repair). Built and republished
       # weekly by ashbywinch/pr-agent's `image` workflow; the tag moves only

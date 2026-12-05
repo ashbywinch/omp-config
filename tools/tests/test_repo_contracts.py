@@ -44,7 +44,7 @@ class RepoContractsTest(unittest.TestCase):
 
     def test_the_scaffold_examples_match_their_tools(self):
         """tools/ is canonical; the scaffold copies are generated from it."""
-        for name in ("check_review_posted.py", "check-merge-markers.sh"):
+        for name in ("check_review_posted.py", "check-merge-markers.sh", "check-workflows.sh"):
             canonical = REPO / "tools" / name
             example = REPO / "skills/new-repo-scaffold/examples/tools" / name
             self.assertEqual(
