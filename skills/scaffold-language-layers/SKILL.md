@@ -87,11 +87,12 @@ equivalent.
   `make install-lucidlint` downloads the pinned release (version + SHA256,
   marker checked so a stale `.tools/lucidlint/` cannot gate-keep an old rule
   set), and `make lucidlint` runs it. Add both to `setup`, `check`, and
-  `test`; gitignore `.tools/`. **Never commit a `lucidlint.json` baseline** —
-  every finding is work to do. A rule the house standard intentionally
-  permits gets a documented `.lucidlint.toml` config ignore with a why a
-  reviewer can check (the standard's suppression rule), never a debt ledger.
-  The gate runs the same pinned binary in CI and locally.
+  `test`; gitignore `.tools/`. **Never commit a `lucidlint.json` baseline and
+  never disable a rule with a config ignore** — every finding is work to do.
+  A genuine one-site exception gets a per-site
+  `# lucidlint: ignore <signal> <why>` whose why a reviewer can check, never
+  a rule-level exemption. The gate runs the same pinned binary in CI and
+  locally.
 - Dev deps in PEP 735 `[dependency-groups] dev`: pytest, pytest-cov, ruff, **pyrefly**, and **archunitpython** for the architecture-layer self-check (§3b). `uv sync` installs them by default. No plain-pip support, so extras (`[project.optional-dependencies]`) are not used. Never split deps across both mechanisms — chat-workflow does, which is a smell. **Working file: `examples/python/pyproject.toml`** — copy it, edit the CHANGE points.
 - Git hooks: **raw `scripts/pre-commit` + `scripts/pre-push`** (working
   files: `examples/python/scripts/pre-commit` + `examples/python/scripts/pre-push`),
