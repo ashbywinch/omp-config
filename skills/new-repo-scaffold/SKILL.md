@@ -178,13 +178,24 @@ git add -A && git commit -m "Initial scaffold"
 gh repo create <name> --source . --push --private
 
 # Branch protection goes AFTER the first CI run: GitHub refuses to require a
-# status check that has never run. The check name must match the CI job name
-# ("build-and-test" in the template above).
-gh api repos/<owner>/<name>/branches/main/protection -X PUT \
-  -H "Accept: application/vnd.github+json" \
-  -F required_status_checks='{"strict":true,"contexts":["build-and-test"]}' \
-  -F required_pull_request_reviews='{"required_approving_review_count":1}' \
-  -F enforce_admins=false
+# status check that has never run. The check names must match the CI job names
+# ("build-and-test" in the template above; add "action-pins" when the repo ships
+# tools/action_pins.py, since that job runs on every PR).
+#
+# The body goes in with --input -. `gh api -F key='{"json":...}'` sends the value
+# as a STRING, and the API rejects it ("No subschema in anyOf matched") — the
+# wrong recipe costs an hour and looks like a permissions problem.
+gh api repos/<owner>/<name>/branches/main/protection -X PUT --input - <<'JSON'
+{
+  "required_status_checks": {"strict": true, "contexts": ["build-and-test", "action-pins"]},
+  "enforce_admins": false,
+  "required_pull_request_reviews": {"required_approving_review_count": 1},
+  "required_conversation_resolution": true,
+  "restrictions": null,
+  "allow_force_pushes": false,
+  "allow_deletions": false
+}
+JSON
 ```
 
 **Auto-merge is armed on every PR, and the gate is approval, checks and conversations.** Arming is a
