@@ -208,6 +208,17 @@ Rules:
   `push_trigger_ignore_bot_commits` must be `false` in the config branch's `.pr_agent.toml`, or the
   action logs `Skipping synchronize: bot commit detected` and the verify step fails with no output.
 - **Set `<PROJECT>_API_KEY` as a repo secret BEFORE the first PR** — the review job fails fast without it (observed: secret created after the PR-open event, run dead in 6s). The secret value is the Cloudflare AI Gateway token (`CLOUDFLARE_AIGATEWAY_TOKEN` in the shell environment).
+- **Public repos: allow `pull_request_target` before relying on dependabot auto-merge.** GitHub's default Actions event policy blocks that trigger in public repositories. The run dies as `startup_failure` with zero jobs and one annotation ("GitHub restricts `pull_request_target` on public repositories by default"), which reads like a broken workflow file. Create the repository policy once:
+  ```bash
+  gh api -X POST repos/<owner>/<name>/actions/policies --input - <<'JSON'
+  {"name": "Allow pull_request_target", "enforcement": "active",
+   "rules": [{"type": "restrict_action_events",
+              "parameters": {"allowed_events": ["pull_request", "pull_request_target",
+                                                "push", "workflow_dispatch", "workflow_run",
+                                                "schedule", "release", "merge_group"]}}]}
+  JSON
+  ```
+  The rule is an allowlist: name every event the repo's workflows use, or the ones omitted stop triggering. After the policy exists, a `pull_request_target` run starts and shows `skipped` (the actor guard) instead of `startup_failure`.
 
 ## Language layers — see `skill://scaffold-language-layers`
 
