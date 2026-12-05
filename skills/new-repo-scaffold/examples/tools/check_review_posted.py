@@ -227,6 +227,12 @@ class _BotLog:
     # increment was examined and came back clean, which is a verdict, not silence.
     REVIEWED_NOTHING = "Review output is not published: no major issues detected."
 
+    # The harness pushes every commit as an App, and PR-Agent's default SKIPS
+    # those synchronize events. The round was never examined, so this is a
+    # misconfiguration to fix — never a verdict, which is why it is not in
+    # SKIP_MARKERS.
+    BOT_COMMIT_SKIP = "Skipping synchronize: bot commit detected"
+
     SKIP_MARKERS = (
         "PR has no analyzable files",
         "skipping review",
@@ -282,6 +288,12 @@ class _BotLog:
         """
         if not self.text:
             return "the bot's job log is empty: the step produced no output at all"
+        if self.BOT_COMMIT_SKIP in self.text:
+            return (
+                "the review was skipped because the head was pushed by a bot — set "
+                "push_trigger_ignore_bot_commits = false in [github_action_config] of "
+                ".pr_agent.toml (the harness pushes every commit as an App)"
+            )
         if self.over_size is not None:
             return (
                 f"the PR's cumulative diff is {self.over_size.tokens} tokens — over the bot's "

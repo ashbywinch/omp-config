@@ -163,15 +163,11 @@ install-lucidlint:
 	  mv .tools/lucidlint-$(LUCIDLINT_PIN)-x86_64-unknown-linux-musl $(LUCIDLINT_DIR); \
 	fi
 
-# lucidlint.json acknowledges exactly one action: documentation-structure.md
-# names the app-repo doc set (docs/TECHSPEC.md, docs/UX.md, docs/PLAN.md) which
-# intentionally does not exist inside this exempt repo. The key is file-level:
-# any NEW unresolved path in that file shares it — review its links by hand
-# when editing. Everything else must keep passing clean. The doc-set paths
-# stay backticked — the formatting is the instruction; never extend this
-# baseline to anything else.
+# No baseline: every finding is work to do. Warnings do not fail the gate;
+# a finding that a house standard intentionally permits gets a documented
+# config ignore (with a why a reviewer can check), never a debt ledger.
 test: install-lucidlint uv-sync test-unit
-	@$(MAKE) -C $(LUCIDLINT_DIR) lucidlint REPO=../.. BASELINE=../../lucidlint.json || \
+	@$(MAKE) -C $(LUCIDLINT_DIR) lucidlint REPO=../.. BASELINE= || \
 	  (echo "lucidlint gate failed" && exit 1)
 
 # `-t .` puts the repo root on the path, so the tests import `tools.*` as a
@@ -187,4 +183,5 @@ uv-sync:
 sync-examples:
 	cp tools/check_review_posted.py skills/new-repo-scaffold/examples/tools/check_review_posted.py
 	cp tools/check-merge-markers.sh skills/new-repo-scaffold/examples/tools/check-merge-markers.sh
+	cp tools/check-workflows.sh skills/new-repo-scaffold/examples/tools/check-workflows.sh
 	@echo "Synced — tools/ is canonical, the scaffold example is generated."
