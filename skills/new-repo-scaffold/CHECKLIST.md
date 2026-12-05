@@ -25,7 +25,11 @@ from memory. General applies to every repo; take exactly one language section.
 - [ ] `docs/TECHSPEC.md` (or `docs/TECHSPEC/`) present with tech choices, spikes, requirement-referencing decisions, and an architecture mermaid diagram
 - [ ] `docs/PLAN.md` (or `docs/PLAN/`) present with phase inputs/outputs, operations, quality gates, and no later-phase dependencies
 - [ ] every doc reachable from AGENTS.md (per `docs/documentation-structure.md`)
-- [ ] Repo self-checks: a docs-links test (every relative markdown link resolves — houses' `test_docs_links.py` is the pattern), the merge-marker check (`tools/check-merge-markers.sh`, wired into `check`), the workflow-hygiene check (`tools/check-workflows.sh`, wired into `check`/`test`/`lint` — it fails on a non-workflow file in `.github/workflows/` and on any unfilled scaffold placeholder, because GitHub rejects those at parse time and creates no check run), and an architecture-layer test (current layers, archunitpython, patterns per `skill://archunitpython-glob-rules` — never the vacuous `./`-glob form)
+- [ ] Repo self-checks: docs links, merge markers, workflow hygiene, architecture layers
+  - docs links: every relative markdown link resolves (houses' `test_docs_links.py` is the pattern)
+  - merge markers: `tools/check-merge-markers.sh`, wired into `check`
+  - workflow hygiene: `tools/check-workflows.sh`, wired into `check`/`test`/`lint`. It fails on a non-workflow file in `.github/workflows/` and on an unfilled scaffold placeholder. GitHub rejects both at parse time, so no check run is ever created
+  - architecture layers: archunitpython, patterns per `skill://archunitpython-glob-rules` — never the vacuous `./`-glob form
 - [ ] PR review wired: `.pr_agent.toml` + pr-agent workflow with standards docs **and PRD/TECHSPEC/PLAN/ux-standards** in `repo_context_files`; the `pr-agent-config` branch created holding the `.pr_agent.toml`; `<PROJECT>_API_KEY` secret (Cloudflare AI Gateway token) set BEFORE the first PR
 - [ ] review workflow placeholders substituted (`{ACCOUNT_ID}/{GATEWAY}`, the secret name) and the config branch set to `push_trigger_ignore_bot_commits = false`, `auto_improve = false`, `push_commands = ["/review"]` — `make workflows` fails until they are, so this is caught locally, not by a silently absent check
 - [ ] First PR proves the review: a "## PR Reviewer Guide" comment posted and the check passed (the check only catches a missing review AFTER a run — an empty/red run on the first PR means the config/key is wrong; see the failure modes above)

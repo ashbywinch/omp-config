@@ -83,11 +83,11 @@ equivalent.
   `unbound-name` — ruff does not cover that class — so each class shows
   exactly one diagnostic, from the right server, at the moment of typing.
 - **lucidlint gate, no baseline** (working file: `examples/python/Makefile`).
-  lucidlint is a **self-contained release bundle, not a pip dependency**:
-  `make install-lucidlint` downloads the pinned release (version + SHA256,
-  marker checked so a stale `.tools/lucidlint/` cannot gate-keep an old rule
-  set), and `make lucidlint` runs it. Add both to `setup`, `check`, and
-  `test`; gitignore `.tools/`. **Never commit a `lucidlint.json` baseline** —
+  lucidlint is a **self-contained release bundle, not a pip dependency**.
+  `make install-lucidlint` downloads the pinned release and verifies its
+  version marker against the SHA256, so a stale `.tools/lucidlint/` cannot
+  gate-keep an old rule set. `make lucidlint` runs it. Add both to `setup`,
+  `check`, and `test`; gitignore `.tools/`. **Never commit a `lucidlint.json` baseline** —
   every finding is work to do. A rule the house standard intentionally
   permits gets a documented `.lucidlint.toml` config ignore with a why a
   reviewer can check (the standard's suppression rule), never a debt ledger.
