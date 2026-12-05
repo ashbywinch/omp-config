@@ -4,7 +4,7 @@ Run this before reporting a scaffold done, against the actual repo rather than
 from memory. General applies to every repo; take exactly one language section.
 
 ### General (every repo)
-- [ ] Makefile with `help setup lint test coverage format clean` (+ `run`/`stop` for services, `dist` for artifacts); `.PHONY` on all targets; **no per-tool targets** — operational commands are CLI subcommands with auto-generated help
+- [ ] Makefile with `help setup lint test coverage format clean` (+ `run`/`stop` for services, `dist` for artifacts); `.PHONY` on all targets; **no per-tool targets** (the rule is `skill://new-repo-scaffold` §Makefile, restated in the template comment you copy)
 - [ ] Makefile pins the recipe shell (`SHELL := /bin/bash` + `.SHELLFLAGS := -eu -o pipefail -c`) — recipes can't diverge between macOS and CI
 - [ ] `make test` depends on `make lint`; CI runs only make targets
 - [ ] Runtime pinned: CI (`setup-*` action) and local dev (`.python-version`/`.nvmrc`) use the SAME version
@@ -19,7 +19,7 @@ from memory. General applies to every repo; take exactly one language section.
 - [ ] `.env.example` committed, all vars documented, values blank; `.env` gitignored; `make setup` ensures `.env` exists (copy from example); run targets load via `--env-file` (real env wins), lint/test never touch it
 - [ ] `.editorconfig` (utf-8, lf, final newline) and `.gitattributes` (`* text=auto eol=lf`)
 - [ ] README.md: **human entry point** — purpose, Quick Start via make, usage, docs table; no agent operational instructions
-- [ ] AGENTS.md: **agent entry point** — quick start, make-target build/test rule, decision tree to `docs/` and `<tool> --help` for commands, git + secrets rules — **bootloader not OS: only 100%-relevant content, and every doc reachable from it**; agent-facing operations never live in README
+- [ ] AGENTS.md: **agent entry point** — quick start, make-target build/test rule, decision tree to `docs/` and `<tool> --help` for commands, git + secrets rules — **bootloader not OS: only 100%-relevant content, and every doc reachable from it** (the README/AGENTS split is `docs/writing-documentation.md`)
 - [ ] `docs/` standards copied from omp-config in full — coding-standards.md, testing-standards.md, ux-standards.md (from omp-config's `standards/`), writing-documentation.md, documentation-structure.md (from omp-config's `docs/`)
 - [ ] `docs/PRD.md` (or `docs/PRD/`) present with JTBD, personas, and the cost/longevity/backups/monitoring/auth/scale/hosting constraints
 - [ ] `docs/TECHSPEC.md` (or `docs/TECHSPEC/`) present with tech choices, spikes, requirement-referencing decisions, and an architecture mermaid diagram

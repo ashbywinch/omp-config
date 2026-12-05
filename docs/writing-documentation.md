@@ -60,12 +60,12 @@ working in this repo? If not, it does not belong in the bootloader.
 ## README is the human entry point; AGENTS.md is the agent entry point
 
 README.md is for people: one-line purpose, install and quick start, usage
-examples, and the docs table. AGENTS.md is for agents: quick start, the
-decision tree, and the rules every agent needs. Agent-facing operational
-instructions live in AGENTS.md or a doc it links to — never in README;
-human onboarding lives in README — never in AGENTS.md. Command reference is
-the CLI's own `--help`: a hand-kept command list in either file drifts from
-the tool and makes the reader re-derive what the tool already says.
+examples, and the docs table. AGENTS.md is the bootloader described above.
+Agent-facing operational instructions live in AGENTS.md or in a doc it links
+to — never in README; human onboarding lives in README — never in AGENTS.md.
+Command reference is the CLI's own `--help`: a hand-kept command list in
+either file drifts from the tool and makes the reader re-derive what the tool
+already says.
 
 ## Rules are expensive context — put knowledge in skills
 
