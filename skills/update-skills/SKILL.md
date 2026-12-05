@@ -38,6 +38,11 @@ links, so an edit to the source is live as soon as it is saved.
    the anti-pattern.
 4. **`make install` in the omp-config repo** after adding, renaming or deleting a skill, to
    refresh the symlinks and drop the entry of a deleted one. Editing an existing one needs nothing.
+5. **When a skill crosses its size target, refactor it — never trim it.** A
+   skill over ~150–200 lines / 32 KiB is carrying a second task: move that task
+   into its own skill (one task per skill), link the two, and keep every rule.
+   The size test is the signal to split; a rule deleted to make a number is a
+   lesson lost.
 5. **Commit and push** on a branch with a PR, like any repo — never commit to
    main.
 
@@ -63,6 +68,8 @@ stay in the project.
 next install refreshes the symlink and the edit is silently lost.
 ✗ inlining the same mechanics (auth flows, API shapes, property types) into
 every domain skill — update the one mechanics skill and reference it.
+✗ deleting rules, examples or caveats from a skill to get under the size gate —
+split the skill by concern instead (see the size rule above).
 ✗ a skill that tells the reader to `curl <url> | bash` a companion script —
 materialise it via `make install` (see the Companion tools row above) and
 reference the installed command (docs/writing-documentation.md: distribute
