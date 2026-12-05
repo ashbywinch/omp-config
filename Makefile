@@ -183,4 +183,5 @@ uv-sync:
 sync-examples:
 	cp tools/check_review_posted.py skills/new-repo-scaffold/examples/tools/check_review_posted.py
 	cp tools/check-merge-markers.sh skills/new-repo-scaffold/examples/tools/check-merge-markers.sh
+	cp tools/check-workflows.sh skills/new-repo-scaffold/examples/tools/check-workflows.sh
 	@echo "Synced — tools/ is canonical, the scaffold example is generated."

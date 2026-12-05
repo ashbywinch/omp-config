@@ -148,7 +148,9 @@ vacuously. Follow the skill rather than another repo's test:
 
 ### 6. PR review, dependency automation & LLM provider config
 
-**Working files: `examples/.pr_agent.toml` + `examples/.github/workflows/pr-agent.yml` + `examples/tools/check_review_posted.py`** — copy them into the new repo, create the `pr-agent-config` branch holding the `.pr_agent.toml`, and set the `<PROJECT>_API_KEY` secret (the Cloudflare AI Gateway token) BEFORE the first PR. The example file comments explain the security invariants and failure modes — read them.
+**Working files: `examples/.pr_agent.toml` + `examples/.github/workflows/pr-agent.yml` + `examples/tools/check_review_posted.py` + `examples/tools/check-workflows.sh`** — copy them into the new repo, create the `pr-agent-config` branch holding the `.pr_agent.toml`, and set the `<PROJECT>_API_KEY` secret (the Cloudflare AI Gateway token) BEFORE the first PR. The example file comments explain the security invariants and failure modes — read them.
+
+Two guard rails exist because both failures are silent in the PR UI. A placeholder left in `pr-agent.yml` or `.pr_agent.toml` (`${{ secrets.<PROJECT>_API_KEY }}`, `{ACCOUNT_ID}/{GATEWAY}`) is a **parse** error: GitHub creates no check run, so the PR looks green while the bot never reviews. `make workflows` (in `check`/`test`/`lint`, and a warning at `setup`) fails on those placeholders and on a non-workflow file under `.github/workflows/`. Inside the job, a first step asserts the secret is non-empty, so an unset secret reports the `gh secret set` command instead of the gateway's opaque 401 — the action's own failure text cannot tell the two apart.
 
 ### 6b. LLM provider convention
 
