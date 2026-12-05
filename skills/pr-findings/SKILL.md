@@ -49,9 +49,26 @@ inline comments on specific lines of the changed files. The `pulls/<n>/comments`
 endpoint is the ONLY place these appear. If you skip them, you miss the user's
 feedback entirely.**
 
+## 7a. Triage the batch before you answer
+
+A comment read alone is a claim; the batch read together is a shape. Before the
+first reply, write one line per finding:
+
+```
+<id> — fix: <what changes>
+<id> — no change: <the line or fact that settles it>
+```
+
+**Two "no change" lines on the same subject — the same file:line, return, type
+or name — are the finding, not two findings.** Stop and refactor that subject
+before replying (§11c). A batch is the only place this rule can fire: a reply
+loop answers comments one at a time and never sees the count.
+
+`repeat-findings <pr>` lists the hunks a reviewer has already come back to.
+
 ## 7b. Reply to every inline comment
 
-After fixing a finding, **reply to the inline comment that raised it** —
+After triaging the batch (§7a), **reply to the inline comment that raised it** —
 one concise line per comment: how it was fixed, or why you disagree. A
 silently-resolved comment leaves the reviewer unsure their feedback was
 seen. Reply to a thread with:
@@ -156,12 +173,8 @@ Every comment is evidence of confusion: the code's if the reviewer is right, the
 reviewer's if the code is. Either way, zoom out: read the file whole, look at the
 big picture, find what is actually confusing, and refactor that.
 
-**A cluster of refutations is the finding.** Two findings on one PR answered
-"the code is fine", or three threads on one seam, means the code is hard to see
-into: refactor the concept it keeps re-deriving before the next push, then
-answer what is left.
-
-`repeat-findings <pr>` lists the hunks a reviewer has already come back to.
+The batch-level version is §7a: two "no change" answers on one subject mean the
+code, not the comments.
 
 ## Pitfalls of answering
 
@@ -169,9 +182,9 @@ answer what is left.
   design. A wrong comment, or two that contradict, points at a smell it could not
   name. Fix the smell or refute it with evidence; never churn the code to satisfy
   the sequence (§11b).
-- **Refuting a cluster instead of refactoring** — two findings on one PR answered
-  "the code is fine", or three threads on one seam, is the code's verdict, not
-  the reviewer's: refactor first, then say what is left (§11c).
+- **Refuting a cluster instead of refactoring** — two "no change" answers on one
+  subject is the code's verdict, not the reviewer's: triage the batch, refactor
+  first, then say what is left (§7a).
 - **Terse thread replies** (`Fixed` / `No`) — every reply names its
   referent: the commit + file:line (or the evidence that refutes the
   claim). A reply with no checkable referent is a non-reply (§7b).
