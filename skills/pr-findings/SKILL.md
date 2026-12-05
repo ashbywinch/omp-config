@@ -9,6 +9,11 @@ description: |
 
 # Findings
 
+**Goal** — answer every finding so its reviewer can verify the disposition.
+**Scope** — inline comments, issue comments, review threads, and the code they point at.
+**Constraints** — reply with a referent (commit + file:line, or evidence); never resolve a thread without PR-scoped permission.
+**Acceptance** — `pr-threads <n>` exits 0: no thread's last comment is the reviewer's.
+
 A finding is a reader's report of confusion. The confusion is the code's if they
 are right, and the reader's if they are not; either way the code failed to
 explain itself. **Never argue with a finding; change the code instead.**
@@ -93,32 +98,10 @@ If the repo has an AI code reviewer (PR-Agent or similar), its review comment co
 | **Compliance: Testing Standards** | Below the table as a link | Text: "Violations found" or "No violations" |
 | **Compliance: Documentation Standards** | Below the table as a link | Text: "Violations found" or "No violations" |
 
-**To get all findings, extract the full comment body and look at every section, not just the `<details>` tags.**
-
-```python
-# This regex catches ALL finding types:
-import re
-body = ...  # the full comment body
-
-# 1. Security concerns (may have text outside <details>)
-security_match = re.search(r'🔒.*?</td>', body, re.DOTALL)
-
-# 2. Focus area findings (inside <details><summary>)
-focus_findings = re.findall(r'<details><summary>(.*?)</summary>', body)
-
-# 3. Compliance lines (below the table, not in <details>)
-compliance = re.findall(r'Compliance:.*?<br>(.*?)(?=\n|$)', body)
-
-# 4. ANY text mentioning "security concern", "violation", "issue" in the body
-all_issue_text = re.findall(r'(?:violation|issue|concern|suggestion)[^.]*\.', body, re.I)
-
-# 5. Print the FULL body to inspect manually
-print(body)
-```
-
-**The `re.findall(r'<summary>(.*?)</summary>', body)` approach is NOT sufficient** — it misses security concerns reported as plain text, compliance violations listed outside `<details>`, and any other non-collapsible sections.
-
-**Always print/save the full comment body and read it yourself.** Do not rely on summary extraction.
+**Read the full body, every section.** The extractor that prints them is
+`skill://pr-findings/examples/parse_review.py`: save the review body and run it
+with `python parse_review.py <body-file>`. Counting `<details>` misses the
+security table and the compliance lines outside it.
 
 ## 9. Triage Each Finding
 

@@ -9,6 +9,11 @@ description: |
 
 # The review loop
 
+**Goal** — take every review round to a clean, answered head.
+**Scope** — the PR's threads and pushes; the checks themselves are `skill://pr-checks`.
+**Constraints** — one push per pass; never push while a review is in flight; never resolve a thread without PR-scoped permission.
+**Acceptance** — `pr-threads --wait <n>` exits 0 and `watch-pr.sh <n>` prints `READY`.
+
 The reviewer reviews every push. One pass per review, in this order:
 
 1. Land every code change first.
@@ -21,40 +26,9 @@ The reviewer reviews every push. One pass per review, in this order:
 A watcher that exits with `NEW THREADS` has work for you now. It never waits for
 a thread to be resolved.
 
-## Part 2: Post-Creation — Monitor Checks
+## Part 2: Post-Creation
 
-### 5. Wait for Checks to Complete
-
-CI usually takes 1-3 minutes. If AI code review is configured, it takes 3-5 minutes (longer for large PRs).
-
-**Never cancel a running check.**
-A run that appears stuck may still be progressing. The GitHub API's `updatedAt` field can lag behind actual progress — treat it as a loose indicator, not a reliable heartbeat.
-
-To check real progress without cancelling:
-
-```bash
-# List check statuses — poll every 30s
-gh pr view <number> --json statusCheckRollup \
-  --jq '.statusCheckRollup[] | "\(.workflowName): \(.status) \(.conclusion)"'
-
-# If you need finer detail, inspect step-level jobs for a specific run
-gh api repos/<owner>/<repo>/actions/runs/<run-id>/jobs \
-  | python3 -c "import json,sys; d=json.load(sys.stdin); [print(f'{s[\"name\"]}: {s[\"status\"]}') for j in d['jobs'] for s in j['steps']]"
-```
-
-**Investigate a stalled review before cancelling it.** A review still running after 10 minutes, with no step-level progress for 5, has something stuck behind it.
-
-**Read the logs from the GitHub API endpoint, not the CLI.** `gh run view <run-id>
---log` prints nothing at all for some runs — re-runs, and jobs that failed
-inside a step — while the logs exist and are complete. The endpoint that always
-serves them returns a zip. Fetch and unpack it with
-`skill://pr-workflow/scripts/fetch-run-logs.sh <owner/repo> <run-id>`. Then read
-the failing step's file.
-
-**Never report "no logs" while the zip endpoint is untried.** An empty `gh`
-result says nothing about whether a log exists, so that report is a finding.
-Fetch the zip with `skill://pr-workflow/scripts/fetch-run-logs.sh` and read it,
-or state what you found.
+§5 (waiting on the checks and reading a failure) is `skill://pr-checks`.
 
 ### 5a. Never mark a thread resolved without explicit permission
 
@@ -118,19 +92,6 @@ your own initiative**. Use it only when the user explicitly asks to skip
 the review on a specific PR (e.g. a trivial mechanical bump where review
 adds nothing, and the user says so). The default is that every PR gets
 reviewed; a skipped review is a decision the user makes, not the agent.
-
-### 6. When Checks Fail
-
-CI failures:
-
-```bash
-# Get failure details
-gh run view <run-id> --log 2>&1 | grep -E "FAILED|Error:|error:" | head -20
-```
-
-- **Lint failure** — fix locally with `ruff check --fix .`, never guess
-- **Test failure** — read the error message, reproduce locally
-- Fix locally, run the full suite, push
 
 ## Part 4: Iterate
 
@@ -208,8 +169,6 @@ what to do about a failed one is `skill://pr-state`.
   check it next turn.
 - **A watcher that exits with work in hand** — answer it now; the tool's contract
   is above and in `skill://pr-findings`.
-- **Cancelling runs prematurely** — checks take minutes and `updatedAt`
-  lags; investigate step-level status before cancelling (§5).
 - **Pushing while a review is in flight** — wait-read-fix-push, one push
   per pass (§5b).
 - **Pushing without local lint/tests** — each CI cycle costs minutes; run
@@ -217,11 +176,6 @@ what to do about a failed one is `skill://pr-state`.
 - **Calling a push done without re-reading the threads** — a green check says
   nothing about a comment. Run `pr-threads <pr>` after every push; the reviewer
   adds findings a round at a time, and the unread one is the one that mattered.
-- **Treating a cancelled check as either verdict** — cancelled means superseded
-  by a newer run; the head's newer run is the answer.
-- **A `pr-review` run failing with `Failed to parse AI prediction`** — that is
-  the model's own output, not your diff; re-run the job once and report it only
-  if it recurs.
 - **Posting `/skip` on your own initiative** — the review-skip command is
   a user decision, never the agent's; only use it when the user explicitly
   asks (§5c).

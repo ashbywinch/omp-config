@@ -2,10 +2,16 @@
 name: pr-state
 description: |
   Never say a PR is "ready for approval" or "blocked" without running
-  `pr-ready` first and reporting what it printed.
+  `pr-ready` first and reporting what it printed. A ready PR is handed to the
+  person; the merge is theirs.
 ---
 
 # A PR's state
+
+**Goal** — report a PR's readiness from the tool's output, then hand the merge over.
+**Scope** — the PR's head, checks, mergeability, threads and draft state.
+**Constraints** — never report a state before `pr-threads --wait`; never merge, approve, or arm auto-merge.
+**Acceptance** — `pr-ready <n>` prints `READY FOR APPROVAL`.
 
 Report a PR's state only after the reviewer has finished: it is a claim about
 someone else's next action.
@@ -50,3 +56,25 @@ then ask again.
 - **Reply to every thread; marking resolved follows `skill://pr-loop` §5a.**
   Quote the line at the pushed sha — `git show <sha>:<path> | grep -n` — because
   a bullet added in that push moves every anchor below it.
+
+## Handing the merge to the user
+
+If the repo releases by version (a semver in a version file, a release branch,
+a tag), the bump goes in the PR under review, before handoff: one PR with the
+change, its tests, its docs and the version. The merge that follows is the
+release.
+
+- Derive the number from the diff with semver: breaking change → major, new
+  capability → minor, fixes only → patch.
+- Check the bump is **committed** before you ask for approval: `git diff --stat
+  origin/main...HEAD -- <version files>` must show it in the PR's commits —
+  a working-tree diff would count an uncommitted bump that never reaches the
+  PR. `<version files>` is wherever that stack keeps the version, plus its
+  lockfile if it has one — `package.json` and `package-lock.json`, `Cargo.toml`,
+  `pyproject.toml`.
+
+**The merge is not the agent's step.** The house's `merge-when-approved`
+workflow (`automerge.yml`, called by tag) merges on the user's approval. Do not
+run `gh pr merge`, do not approve, and do not arm or re-arm auto-merge; the
+workflow is already the mechanism. A repo where the workflow is absent or not
+firing is a bug to report. Never merge by hand. Report readiness and stop.

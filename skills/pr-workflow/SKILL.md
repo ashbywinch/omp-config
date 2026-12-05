@@ -2,17 +2,23 @@
 name: pr-workflow
 description: |
   Create a pull request and hand it to the person who merges it: validate the
-  change, commit and push, write a description they can read without the plan, and
-  open it as the bot. The review rounds are `skill://pr-loop`; answering a finding
-  is `skill://pr-findings`; whether it is ready is `skill://pr-state`.
+  change, commit and push, open it as the bot, and route the rest — the
+  description to `skill://pr-description`, the rounds to `skill://pr-loop`, the
+  answers to `skill://pr-findings`, readiness to `skill://pr-state`.
 ---
 
 # GitHub Pull Request Workflow
 
+**Goal** — open a pull request a reviewer can act on.
+**Scope** — the branch, the PR body and author, the review handoff.
+**Constraints** — open as the bot; never commit on the base branch; never merge or approve.
+**Acceptance** — `gh pr view <n> --json author,state` prints the PR open and authored by the bot.
+
 Create a PR, then drive it through review. Works for any repo, with or without
-automated AI code review. This is the entry point; the work after opening is
-`skill://pr-loop` (the rounds), `skill://pr-findings` (what a finding means and
-how to answer it), and `skill://pr-state` (whether it is ready to report).
+automated AI code review. This is the entry point; the rest is
+`skill://pr-description` (the title and body), `skill://pr-loop` (the rounds),
+`skill://pr-checks` (the runs), `skill://pr-findings` (what a finding means and
+how to answer it), and `skill://pr-state` (ready, and the handoff).
 
 **A PR is not done when it is opened.** The work ends when the loop has no
 unanswered thread (`skill://pr-loop`) and the state is ready (`skill://pr-state`).
@@ -57,8 +63,8 @@ This holds on **every surface**, and a summary is not an exception:
 
 - the chat reply — including "five PRs are green, awaiting your approval". Chat
   has no autolink, so the form is required there too;
-- the PR description (`pr_description.md`) — see §3 for the one form the
-  ticket extractor forces on a PR number;
+- the PR description (`pr_description.md`) — see `skill://pr-description` for
+  the one form the ticket extractor forces on a PR number;
 - every review-thread reply.
 
 An unlinked `#2` is unfindable to whoever reads the message next — on a phone, in
@@ -117,45 +123,10 @@ git branch                     # confirm not on base branch
 git push -u origin <branch-name>
 ```
 
-### 3. Create PR Description
+### 3. Write the title and body
 
-The description is for the person using the change, not the author's process.
-Open with the problem; say next what they will see different. Every section
-answers the problem: what was wrong, what the user sees now, and how the change
-removes the cause.
-
-Create a `pr_description.md` with:
-
-- **The problem** — what was wrong or missing, in the user's terms, with the
-  measurement that makes it real (the line count, the failing case, the
-  concrete result). Not how you found it.
-- **What you will see** — the new behaviour: kinds, messages, flags, commands,
-  and the concrete counts.
-- **What changed** — the code, grouped by concern, one line per area, each
-  saying how it removes part of the problem.
-- **Verification** — the commands that passed and what the tests pin.
-
-Cut the design history (plan docs hold it), what the PR does not do, follow-up
-work, and decision-neutral metrics. A body over ~40 lines needs a plan doc, not
-a longer PR.
-
-The first paragraph must use words the reader already has. An internal name —
-"the flip", "the switch", a plan increment ("B7-ii") — is not context; it is a
-term the description has not taught. Name the concrete thing (the server, the
-database, the archive files) and define any new term in the first sentence. The
-test: a reader who knows the product but not the plan can follow the opening
-paragraph. The title follows the same rule — no plan increments, no internal
-shorthand.
-
-**In a PR description, leave the `#` off a pull request number.** This is the one
-exception to the rule above, because PR-Agent reads any `#N` in the body as an
-issue to fetch and a PR number crashes the review.
-
-| What | Write | Why |
-|---|---|---|
-| Pull request | `[PR 51](https://github.com/<owner>/<repo>/pull/51)` | a `#` here makes the review job fail |
-| Issue | `[Issue#3](https://github.com/<owner>/<repo>/issues/3)` | the extractor can fetch it |
-| Anything else | name it, don't number it | a placeholder or a run is not a ticket |
+Use `skill://pr-description`: the four sections, the first-paragraph test, and
+the PATCH procedure for updates.
 
 ### 4. Create PR
 
@@ -193,30 +164,6 @@ rebuild the description: fetch the current body; if the boilerplate marker
 PATCH the whole body directly — otherwise split just before the marker,
 insert the new text into the description half, rejoin, PATCH the whole body.
 
-## Part 5: Handing the merge to the user
-
-### 13. The PR carries the version bump; the merge is the user's
-
-If the repo releases by version (a semver in a version file, a release branch,
-a tag), the bump goes in the PR under review, before handoff: one PR with the
-change, its tests, its docs and the version. The merge that follows is the
-release.
-
-- Derive the number from the diff with semver: breaking change → major, new
-  capability → minor, fixes only → patch.
-- Check the bump is **committed** before you ask for approval: `git diff --stat
-  origin/main...HEAD -- <version files>` must show it in the PR's commits —
-  a working-tree diff would count an uncommitted bump that never reaches the
-  PR. `<version files>` is wherever that stack keeps the version, plus its
-  lockfile if it has one — `package.json` and `package-lock.json`, `Cargo.toml`,
-  `pyproject.toml`.
-
-**The merge is not the agent's step.** The house's `merge-when-approved`
-workflow (`automerge.yml`, called by tag) merges on the user's approval. Do not
-run `gh pr merge`, do not approve, and do not arm or re-arm auto-merge; the
-workflow is already the mechanism. A repo where the workflow is absent or not
-firing is a bug to report. Never merge by hand. Report readiness and stop.
-
 ## Constraints
 
 - CAN create PRs, add comments, request reviews
@@ -234,10 +181,6 @@ firing is a bug to report. Never merge by hand. Report readiness and stop.
 
 ## Pitfalls of creating a PR
 
-- **Start the description with the problem and the user-visible difference.**
-  History, rejected designs and non-goals belong in the plan doc. If the body
-  needs a "background" section to be understood, rewrite the change or split
-  it.
 - **A pre-commit hook blocked your commit — never `--no-verify`.** A hook
   that modifies files (a formatter) blocks the commit; the safe recovery
   is to re-stage the hook-modified files and commit again WITH the hook —
@@ -248,13 +191,7 @@ firing is a bug to report. Never merge by hand. Report readiness and stop.
   a blocked commit is re-stage + verify the staged diff + re-commit with
   the hook (2026-08-06: a formatter-blocked commit silently shipped a
   reverted fix).
-- **Updating a PR description** — never `gh pr edit`, and never append at the
-  tail (it lands below the bot's boilerplate, invisible to compliance) —
-  rebuild the description half and PATCH the whole body (§4).
 - **An unlinked PR or issue number** — write it as a link (§4).
-- **Leaving the version out of the PR** — derive it with semver and have it
-  staged before asking for approval, so the release is complete when the user
-  merges (§13).
 - **Deleting a branch a workflow references** — never. Before deleting any
   branch, grep `.github/workflows/` for its name. `pr-agent-config`'s role
   and its two false-stale signals are stated in the workflow that pins
