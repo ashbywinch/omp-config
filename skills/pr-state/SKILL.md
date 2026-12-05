@@ -47,6 +47,6 @@ then ask again.
 
 ## What the script cannot decide
 
-- **Reply to every thread; marking resolved follows `skill://pr-workflow` §5a.**
+- **Reply to every thread; marking resolved follows `skill://pr-loop` §5a.**
   Quote the line at the pushed sha — `git show <sha>:<path> | grep -n` — because
   a bullet added in that push moves every anchor below it.

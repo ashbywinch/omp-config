@@ -261,7 +261,11 @@ fact and decision.
 - **Size ceilings.** Always-loaded files (AGENTS.md, CLAUDE.md, skill
   bodies) target ~150–200 lines / <32 KiB — loaded in full every session,
   so bloat is paid every session. Referenced docs can be longer, but
-  densify prose first.
+  densify prose first. **Over a ceiling means the file is carrying a second
+  concern: split it into one file per concern and link them — never delete
+  rules, examples or why-lines to fit.** Trimming to a number is how a
+  standard loses the lesson it exists for; the size test is the signal to
+  refactor.
 - **Link, don't paste.** A fact lives in exactly one place; other docs link
   to it. References one level deep — a doc points to another doc, not
   through a chain.

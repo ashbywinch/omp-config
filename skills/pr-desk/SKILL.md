@@ -64,7 +64,7 @@ message goes there, because that session is also the person's channel.
 its parent's value, so the owner is named.
 
 Never approve, never merge, and never mark a review thread resolved; the desk
-has no thread-resolution permission (`skill://pr-workflow` §5a). Do not run
+has no thread-resolution permission (`skill://pr-loop` §5a). Do not run
 `gh pr merge`. The author identity is handled by the `gh` shim; the desk does
 not check it.
 
