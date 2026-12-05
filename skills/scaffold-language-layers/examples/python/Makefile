@@ -17,13 +17,22 @@
 SHELL := /bin/bash
 .SHELLFLAGS := -eu -o pipefail -c
 
-.PHONY: help setup deps uv-sync install-hooks run test test-e2e check lint lint-check lint-github typecheck typecheck-update-baseline format coverage clean merge-markers
+.PHONY: help setup deps uv-sync install-hooks install-lucidlint lucidlint run test test-e2e check lint lint-check lint-github typecheck typecheck-update-baseline format coverage clean merge-markers
 
 # CHANGE: tool paths. uv is the package manager (installs itself if missing).
 PYTHON := .venv/bin/python
 UV := $(shell command -v uv 2>/dev/null || echo $(HOME)/.local/bin/uv)
 RUFF := .venv/bin/ruff
 PYTEST := .venv/bin/pytest
+
+# lucidlint is a pinned release bundle, not a pip dependency. The version
+# marker is written only after SHA256SUMS verifies, so a stale bundle from an
+# earlier pin is replaced rather than silently gate-keeping an old rule set.
+LUCIDLINT_VERSION ?= 0.10.0
+LUCIDLINT_ARCH ?= x86_64-unknown-linux-musl
+LUCIDLINT_DIR := .tools/lucidlint
+LUCIDLINT_BUNDLE := $(LUCIDLINT_DIR)/lucidlint.py
+LUCIDLINT_VERSION_FILE := $(LUCIDLINT_DIR)/version.txt
 
 # Colors
 GREEN := \033[0;32m
@@ -39,9 +48,10 @@ help:
 	@echo "  ${GREEN}make lint${NC}         Check code quality"
 	@echo "  ${GREEN}make format${NC}       Auto-fix formatting issues"
 	@echo "  ${GREEN}make coverage${NC}     Run tests with coverage report"
+	@echo "  ${GREEN}make lucidlint${NC}    Run the pinned code-health gate (no baseline)"
 	@echo "  ${GREEN}make clean${NC}        Remove .venv and generated files"
 
-setup: deps install-hooks
+setup: deps install-hooks install-lucidlint
 	@[ -f .env ] || cp .env.example .env
 	@echo "${GREEN}✓ Setup complete${NC}"
 
@@ -65,15 +75,39 @@ install-hooks:
 	done
 	@echo "${GREEN}✓ Hooks installed (pre-commit: lint + gitleaks; pre-push: make check)${NC}"
 
+install-lucidlint:
+	@if [ "$$(cat $(LUCIDLINT_VERSION_FILE) 2>/dev/null)" = "$(LUCIDLINT_VERSION)" ]; then \
+	  echo "lucidlint $(LUCIDLINT_VERSION) already provisioned"; \
+	else \
+	  echo "provisioning lucidlint $(LUCIDLINT_VERSION)"; \
+	  rm -rf $(LUCIDLINT_DIR); \
+	  mkdir -p $(LUCIDLINT_DIR); \
+	  curl -fsSLo $(LUCIDLINT_DIR)/lucidlint-v$(LUCIDLINT_VERSION)-$(LUCIDLINT_ARCH).tar.gz \
+	    https://github.com/ashbywinch/lucidlint/releases/download/v$(LUCIDLINT_VERSION)/lucidlint-v$(LUCIDLINT_VERSION)-$(LUCIDLINT_ARCH).tar.gz; \
+	  curl -fsSLo $(LUCIDLINT_DIR)/SHA256SUMS \
+	    https://github.com/ashbywinch/lucidlint/releases/download/v$(LUCIDLINT_VERSION)/SHA256SUMS; \
+	  (cd $(LUCIDLINT_DIR) && grep "lucidlint-v$(LUCIDLINT_VERSION)-$(LUCIDLINT_ARCH).tar.gz" SHA256SUMS | sha256sum --check --status); \
+	  tar -xzf $(LUCIDLINT_DIR)/lucidlint-v$(LUCIDLINT_VERSION)-$(LUCIDLINT_ARCH).tar.gz -C $(LUCIDLINT_DIR) --strip-components=1; \
+	  rm -f $(LUCIDLINT_DIR)/lucidlint-v$(LUCIDLINT_VERSION)-$(LUCIDLINT_ARCH).tar.gz $(LUCIDLINT_DIR)/SHA256SUMS; \
+	  echo "$(LUCIDLINT_VERSION)" > $(LUCIDLINT_VERSION_FILE); \
+	fi
+
+# No baseline: every finding is work to do. --warn keeps the scanner's exit
+# out of the decision, so the summary is the single source of truth; a
+# scanner crash still fails the first line loudly.
+lucidlint: install-lucidlint
+	@$(PYTHON) $(LUCIDLINT_BUNDLE) --repo . --warn --json > $(LUCIDLINT_DIR)/.last.json
+	@$(PYTHON) -c 'import json, sys; d = json.load(open(sys.argv[1])); a = d["actions"]; f = sum(x["severity"] == "fail" for x in a); w = len(a) - f; print(f"lucidlint: {len(a)} finding(s) — {f} fail, {w} warn" if a else "lucidlint: clean"); sys.exit(1 if a else 0)' $(LUCIDLINT_DIR)/.last.json
+
 run: setup
 	@$(UV) run --env-file .env python -m <pkg>
 
 # The exact gate a push must pass — run identically by CI and the pre-push
 # hook (single source of truth; no test run — too slow for a hook, and CI's
 # `make test` already includes these).
-check: deps lint-check typecheck merge-markers
+check: deps lint-check typecheck merge-markers lucidlint
 
-test: deps lint-check typecheck merge-markers
+test: deps lint-check typecheck merge-markers lucidlint
 	@$(PYTEST) tests/ -q --tb=short
 
 test-e2e: deps lint-check

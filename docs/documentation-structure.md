@@ -9,17 +9,18 @@ process that applies both.
 ## The required doc set
 
 Every project repo's `docs/` folder carries four documents —
-`docs/PRD.md`, `docs/TECHSPEC.md`, `docs/UX.md`, `docs/PLAN.md` — and the
+`PRD.md`, `TECHSPEC.md`, `UX.md`, `PLAN.md` (paths relative to that repo's
+`docs/`) — and the
 review bot checks PRs against them. (omp-config itself is exempt: its
 `docs/` carries only what governs it — see "The standards the folder
 carries".) Each is **itself held to the documentation-quality checklist**
 (`docs/writing-documentation.md`) — a PRD, TECHSPEC, UX spec, or PLAN
 that fails context efficiency is a finding, not a formatting preference.
-Each may split into a subfolder (`docs/PRD/`, `docs/TECHSPEC/`, `docs/UX/`,
-`docs/PLAN/`) with subsections when big; the index doc keeps the canonical
+Each may split into a subfolder (`PRD/`, `TECHSPEC/`, `UX/`,
+`PLAN/`) with subsections when big; the index doc keeps the canonical
 path.
 
-### Requirements — `docs/PRD.md` (or `docs/PRD/` when big)
+### Requirements — `PRD.md` (or `PRD/` when big)
 
 The product requirements document. The PRD describes **user and
 non-functional requirements comprehensively for the feature being
@@ -48,10 +49,10 @@ together. Sections, in order:
   auth, likely scale at different phases (data size, number of users, …),
   and hosting limitations — internal or external — stated explicitly when
   either is off the table.
-- Big PRDs split into subsections (`docs/PRD/`) instead of one wall; each
+- Big PRDs split into subsections (`PRD/`) instead of one wall; each
   subsection keeps the density rules.
 
-### Technical spec — `docs/TECHSPEC.md` (or `docs/TECHSPEC/` when big)
+### Technical spec — `TECHSPEC.md` (or `TECHSPEC/` when big)
 
 How it will all be done. It describes an **architecturally sound way to
 implement the PRD requirements** — every PRD requirement maps to a
@@ -83,7 +84,7 @@ component or mechanism here. Sections, in order:
   reference the requirement by name and content, not only by number
   (numbers change).
 
-### UX spec — `docs/UX.md`
+### UX spec — `UX.md`
 
 The UX spec exists, is written against the PRD, and is a review input:
 - It **meets every PRD requirement** — no PRD requirement is left without
@@ -93,7 +94,7 @@ The UX spec exists, is written against the PRD, and is a review input:
 - It is enforced with the code: implementation conforms to the tech spec
   AND the UX spec.
 
-### Plan — `docs/PLAN.md` (or `docs/PLAN/` when big)
+### Plan — `PLAN.md` (or `PLAN/` when big)
 
 The intended phases:
 

@@ -82,7 +82,17 @@ equivalent.
   the sample config), while possibly-unbound-across-flows is pyrefly's
   `unbound-name` — ruff does not cover that class — so each class shows
   exactly one diagnostic, from the right server, at the moment of typing.
-- Dev deps in PEP 735 `[dependency-groups] dev`: pytest, pytest-cov, ruff, **lucidlint** (the gate linter), **pyrefly**, and **archunitpython** for the architecture-layer self-check (§3b). `uv sync` installs them by default. No plain-pip support, so extras (`[project.optional-dependencies]`) are not used. Never split deps across both mechanisms — chat-workflow does, which is a smell. **Working file: `examples/python/pyproject.toml`** — copy it, edit the CHANGE points.
+- **lucidlint gate, no baseline** (working file: `examples/python/Makefile`).
+  lucidlint is a **self-contained release bundle, not a pip dependency**:
+  `make install-lucidlint` downloads the pinned release (version + SHA256,
+  marker checked so a stale `.tools/lucidlint/` cannot gate-keep an old rule
+  set), and `make lucidlint` runs it. Add both to `setup`, `check`, and
+  `test`; gitignore `.tools/`. **Never commit a `lucidlint.json` baseline** —
+  every finding is work to do. A rule the house standard intentionally
+  permits gets a documented `.lucidlint.toml` config ignore with a why a
+  reviewer can check (the standard's suppression rule), never a debt ledger.
+  The gate runs the same pinned binary in CI and locally.
+- Dev deps in PEP 735 `[dependency-groups] dev`: pytest, pytest-cov, ruff, **pyrefly**, and **archunitpython** for the architecture-layer self-check (§3b). `uv sync` installs them by default. No plain-pip support, so extras (`[project.optional-dependencies]`) are not used. Never split deps across both mechanisms — chat-workflow does, which is a smell. **Working file: `examples/python/pyproject.toml`** — copy it, edit the CHANGE points.
 - Git hooks: **raw `scripts/pre-commit` + `scripts/pre-push`** (working
   files: `examples/python/scripts/pre-commit` + `examples/python/scripts/pre-push`),
   installed by `make install-hooks` (via `make setup`). The pre-commit hook
