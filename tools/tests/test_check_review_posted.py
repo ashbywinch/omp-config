@@ -165,6 +165,23 @@ class ReviewSkippedTest(unittest.TestCase):
         )
 
 
+class BotCommitSkipTest(unittest.TestCase):
+    """A synchronize pushed by an App is skipped by PR-Agent's default, and the
+    round was never examined — so it must fail with the config key that turns
+    the skip off, not read as a verdict or as an empty log."""
+
+    LOG = (
+        '{"text":"2026-12-05 21:27:30 | INFO | Skipping synchronize: bot commit detected"}\n'
+    )
+
+    def test_a_bot_commit_skip_is_not_a_verdict(self):
+        self.assertFalse(check_review_posted._BotLog(self.LOG).skipped)
+
+    def test_the_reason_names_the_config_key(self):
+        reason = check_review_posted._BotLog(self.LOG).reason
+        self.assertIn("push_trigger_ignore_bot_commits = false", reason)
+
+
 class ReviewCoversTest(unittest.TestCase):
     def test_regular_guide_after_head_covers(self):
         c = comment("## PR Reviewer Guide 🔍\nHere are some observations")

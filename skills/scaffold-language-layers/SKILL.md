@@ -117,7 +117,8 @@ equivalent.
 ### JS/TS (side-by-side, houses/frontend, kilocode)
 
 Template: `skill://scaffold-language-layers/examples/js/Makefile` — the one-shots, `install-hooks`
-(which fails when husky did not set `core.hooksPath`), `merge-markers`, the `check` composition, and `deps` prerequisites on every check target so `make test` works on a fresh clone.
+(which fails when husky did not set `core.hooksPath`), `merge-markers`, `workflows` (the
+`.github/` parse + placeholder guard — language-agnostic, in every layer), the `check` composition, and `deps` prerequisites on every check target so `make test` works on a fresh clone.
 
 - **Script names, coverage reporters, TS flags and the eslint/prettier ordering are files, not prose:**
   `skill://scaffold-language-layers/examples/js/` ships `package.json` (scripts mirroring the make
