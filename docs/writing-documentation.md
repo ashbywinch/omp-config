@@ -32,8 +32,8 @@ and audience. Each doc has a single topic and a single audience. Content
 that belongs to a different audience or topic goes in that doc, linked —
 never copied in.
 
-All documentation must be usable by humans or by AI agents; both navigate
-from the entry point of AGENTS.md. Skills are exempt from the reachability
+All documentation must be usable by humans or by AI agents; humans navigate
+from README.md, agents from AGENTS.md. Skills are exempt from the reachability
 rule — a harness discovers them through its own mechanism (rationale and
 scope in docs/documentation-structure.md).
 
@@ -56,6 +56,16 @@ rules that apply to **every** agent in the repo — nothing more. Content that
 only some agents need belongs in the doc the tree links to, never in
 AGENTS.md itself. Test: is this genuinely relevant to 100% of agents
 working in this repo? If not, it does not belong in the bootloader.
+
+## README is the human entry point; AGENTS.md is the agent entry point
+
+README.md is for people: one-line purpose, install and quick start, usage
+examples, and the docs table. AGENTS.md is for agents: quick start, the
+decision tree, and the rules every agent needs. Agent-facing operational
+instructions live in AGENTS.md or a doc it links to — never in README;
+human onboarding lives in README — never in AGENTS.md. Command reference is
+the CLI's own `--help`: a hand-kept command list in either file drifts from
+the tool and makes the reader re-derive what the tool already says.
 
 ## Rules are expensive context — put knowledge in skills
 

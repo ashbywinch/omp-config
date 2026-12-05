@@ -1,4 +1,4 @@
-# Makefile for <project> — single dev entry point (Rust)
+# Makefile for <project> — build/release entry point (Rust)
 #
 # CHANGE: crate name, the toolchain channel (rust-toolchain.toml), the
 # coverage threshold; add project-specific targets below `clean`.

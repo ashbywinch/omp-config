@@ -1,7 +1,8 @@
-# Makefile for <project> — single dev entry point
+# Makefile for <project> — build/release entry point
 #
-# CHANGE: `<pkg>` -> your package name; add project-specific targets below
-# the `clean` target (keep them behind `deps`, never `install-hooks`).
+# CHANGE: `<pkg>` -> your package name; add build/release targets below the
+# `clean` target (keep them behind `deps`, never `install-hooks`).
+# Operational tooling belongs in the CLI (`<tool> --help`), not here.
 #
 # DO NOT CHANGE:
 # - SHELL + .SHELLFLAGS (the shell pin): make's default /bin/sh is dash on

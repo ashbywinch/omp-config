@@ -128,6 +128,11 @@ following links (one level deep is the norm). A doc that AGENTS.md cannot
 lead to is undiscoverable, and undiscoverable documentation is a finding:
 it does not exist for the reader who starts where all readers start.
 
+`README.md` is the human entry point; `AGENTS.md` is the agent entry point.
+An agent-facing doc must be reachable from AGENTS.md; human onboarding is
+reachable from README. The audience rule lives in
+[docs/writing-documentation.md](writing-documentation.md).
+
 **Skills are exempt from the AGENTS.md reachability rule.** A harness
 loads skills and tools through its own built-in discovery mechanism — a
 skills tool, a registry, an index — and that mechanism varies from

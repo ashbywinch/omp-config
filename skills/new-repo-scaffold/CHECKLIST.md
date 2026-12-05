@@ -4,7 +4,7 @@ Run this before reporting a scaffold done, against the actual repo rather than
 from memory. General applies to every repo; take exactly one language section.
 
 ### General (every repo)
-- [ ] Makefile with `help setup lint test coverage format clean` (+ `run`/`stop` for services, `dist` for artifacts); `.PHONY` on all targets
+- [ ] Makefile with `help setup lint test coverage format clean` (+ `run`/`stop` for services, `dist` for artifacts); `.PHONY` on all targets; **no per-tool targets** — operational commands are CLI subcommands with auto-generated help
 - [ ] Makefile pins the recipe shell (`SHELL := /bin/bash` + `.SHELLFLAGS := -eu -o pipefail -c`) — recipes can't diverge between macOS and CI
 - [ ] `make test` depends on `make lint`; CI runs only make targets
 - [ ] Runtime pinned: CI (`setup-*` action) and local dev (`.python-version`/`.nvmrc`) use the SAME version
@@ -18,8 +18,8 @@ from memory. General applies to every repo; take exactly one language section.
 - [ ] `.gitignore` covers env, venv/node_modules, IDE, caches, agent state, logs, recreatable data
 - [ ] `.env.example` committed, all vars documented, values blank; `.env` gitignored; `make setup` ensures `.env` exists (copy from example); run targets load via `--env-file` (real env wins), lint/test never touch it
 - [ ] `.editorconfig` (utf-8, lf, final newline) and `.gitattributes` (`* text=auto eol=lf`)
-- [ ] README.md: purpose, Quick Start via make, usage, docs table
-- [ ] AGENTS.md: quick start, make-target testing rule, decision tree to `docs/`, git + secrets rules — **bootloader not OS: only 100%-relevant content, and every doc reachable from it**
+- [ ] README.md: **human entry point** — purpose, Quick Start via make, usage, docs table; no agent operational instructions
+- [ ] AGENTS.md: **agent entry point** — quick start, make-target build/test rule, decision tree to `docs/` and `<tool> --help` for commands, git + secrets rules — **bootloader not OS: only 100%-relevant content, and every doc reachable from it**; agent-facing operations never live in README
 - [ ] `docs/` standards copied from omp-config in full — coding-standards.md, testing-standards.md, ux-standards.md (from omp-config's `standards/`), writing-documentation.md, documentation-structure.md (from omp-config's `docs/`)
 - [ ] `docs/PRD.md` (or `docs/PRD/`) present with JTBD, personas, and the cost/longevity/backups/monitoring/auth/scale/hosting constraints
 - [ ] `docs/TECHSPEC.md` (or `docs/TECHSPEC/`) present with tech choices, spikes, requirement-referencing decisions, and an architecture mermaid diagram
@@ -49,6 +49,7 @@ from memory. General applies to every repo; take exactly one language section.
 - The baseline lock runs both directions via `scripts/pyrefly-lock.py`: new errors AND stale entries fail. Pyrefly's own baseline is one-way and misses stale entries
 - `make check` = lint + typecheck — the single gate CI and the pre-push hook both run (same command, no drift); check targets depend on `deps`, never `install-hooks`
 - Flat `<pkg>/` layout with `packages.find` include
+- [ ] CLI (when the repo exposes operational commands): **Typer** app, `typer` in dependencies, `[project.scripts] <tool> = "<pkg>.cli:app"` — `--help` is the command index; no per-command Makefile targets
 - [ ] Raw git hooks: `scripts/pre-commit` (lint via `make lint-check` + gitleaks) and `scripts/pre-push` (the full `make check` gate), installed by `make install-hooks` (via `make setup`); gitleaks is a one-time install (`go install github.com/gitleaks/gitleaks/v8@latest` or brew)
 
 ### JS/TS

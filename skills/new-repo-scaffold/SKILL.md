@@ -3,7 +3,7 @@ name: new-repo-scaffold
 description: |
   Scaffold a new project repository ("shell repo") using the house best
   practices observed across books_to_anki, chat-workflow, energy_envelope,
-  houses, side-by-side, kilocode: Makefile as the single dev entry point,
+  houses, side-by-side, kilocode: Makefile as the build/release entry point,
   CI that delegates to make, gated code coverage, docs standards triplet,
   git hygiene. Splits general (language-agnostic) practices from
   language-specific toolchain layers (Python, JS/TS, Rust, other).
@@ -22,9 +22,15 @@ Scaffold in this order: Makefile → CI → coverage → git hygiene → entry d
 
 ## General layer
 
-### 1. Makefile is the single dev entry point
+### 1. Makefile is the build/release entry point
 
-Every dev action goes through `make`; CI runs make targets, never raw tool commands. energy_envelope states the contract explicitly: "CI runs exactly: `make install && make lint && make test`".
+The Makefile carries the build, release and dev-loop commands and the gates CI
+runs — `setup`/`install`, `lint`, `test`, `coverage`, `format`, `clean`,
+`run`/`stop`, `dist`. It is **not** a registry for the application's
+operational tools: a tool command belongs in the CLI, where it generates its
+own `--help`. CI runs the make gate (`install`, `lint`, `test`, `coverage`),
+never raw tool commands. energy_envelope states the contract explicitly: "CI
+runs exactly: `make install && make lint && make test`".
 
 **Template: `skill://scaffold-language-layers/examples/<stack>/Makefile`** — copy it into the new repo, then edit the `CHANGE` points (package name, versions, project targets). Each example file carries a `CHANGE` / `DO NOT CHANGE` comment header — the comments say *what* and *why*; the invariants below say *when* it's OK to deviate. The stack-specific examples (Makefile, pyproject, typechecker config, hooks) live in the language layer's `examples/<stack>/` dir; the general examples (dotfiles, CI, AGENTS.md, review bot) live in `examples/` here. A repo takes the general dir + exactly one stack dir.
 
@@ -37,6 +43,7 @@ Deviating from the template is allowed only where the rules say so:
 - **`deps` never depends on `install-hooks`** — a hook that calls `make check` would re-copy/refuse the very hook file (the pre-push deadlock). Check targets depend on `deps` (uv sync), and `install-hooks` depends on nothing check-related.
 - **`check` = `lint-check typecheck`** — the single gate CI and the pre-push hook both run; same command, no drift. No test run in the hook (too slow; CI's `make test` includes the checks).
 - **Tool paths as variables** at top (`PYTHON := .venv/bin/python`, `RUFF := .venv/bin/ruff`).
+- **No per-tool Makefile targets.** If you are wrapping a tool operation (`convert`, `sync`, `inspect`, a one-off repair), add a CLI command instead. The Makefile may call the CLI for build/release steps and `run`/`stop`; it does not become the command index — that is `<tool> --help`.
 - **Pin the language runtime.** CI (`setup-node`/`setup-python` action) and local dev (`.nvmrc`, `.python-version`) use the **same** version; local dev must match CI — pinning CI only is the smell (side-by-side/houses pin CI only, kilocode pins bun via `packageManager`).
 - **Type checking is a first-class gate.** The language's type checker is configured (strict where the toolchain allows), gated inside `make test` on the **error count** (never the bare exit code — a checker that exits nonzero on warnings fails every environment differently), and included in the fast commit checks where the toolchain permits. Rust: the gates are `cargo check --all-targets` (type) + `clippy -D warnings` (lint) — deterministic under the `rust-toolchain.toml` pin, so no baseline (see `skill://scaffold-language-layers`). Errors gate the commit; they are fixed, never suppressed (anti-fragile: a `# type: ignore` needs a comment). **Baseline-locked repos (recommended):** the checker runs against a committed baseline and fails on drift in BOTH directions — a NEW error AND a stale baseline entry (an error the code no longer produces). The stale direction is the one that bites: a fix that removes a diagnostic without refreshing the baseline s…
 
@@ -129,8 +136,8 @@ vacuously. Follow the skill rather than another repo's test:
 
 ### 5. Entry docs: README for humans, AGENTS.md for agents
 
-- `README.md` (humans): one-line purpose, Quick Start via `make`, usage examples, docs table.
-- `AGENTS.md` (agents): **template: `examples/AGENTS.md`** — copy it; it's the bootloader (quick start, decision tree to `docs/`, tool table, testing/secrets/git rules). The bootloader principle and discoverability rule are in the documentation standard — apply them, don't restate them.
+- `README.md` (humans): one-line purpose, Quick Start via `make`, usage examples, docs table — human entry only, never agent operations.
+- `AGENTS.md` (agents): **template: `examples/AGENTS.md`** — copy it; it's the bootloader (quick start, decision tree to `docs/` and `<tool> --help` for commands, tool table, testing/secrets/git rules). The bootloader principle and discoverability rule are in the documentation standard — apply them, don't restate them.
 - `docs/` standards triplet, checked by PR-Agent:
   - `docs/coding-standards.md` — copy the **canonical global standard** (`standards/coding-standards.md` in the omp-config repo) **in full**, then append the **language layer's conventions** (per `skill://scaffold-language-layers`), then project rules. The reviewer reads only `repo_context_files` — a rule that lives only in this skill is **invisible to review**: language-specific standards must be materialized into the repo copy. The copy must carry the full set: the design principles (separation of concerns, types over primitives, quantities carry units, Money not float, no over-abstraction, anti-fragile, fail fast with user-visible errors, no shims, one-way invariants, UTC datetimes, cache hygiene, batch APIs, real content never in code, derived data regenerated, argv forwarding, AI output as proposed), DI, testing, documentation, language conventions.
   - `docs/testing-standards.md` — tests mirror module paths, deterministic (no wall-clock, network, or order dependence; seeded randoms), assert behavior not implementation, DI fakes over `unittest.mock.patch`.
