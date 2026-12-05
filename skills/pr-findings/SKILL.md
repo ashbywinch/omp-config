@@ -161,6 +161,13 @@ big picture, find what is actually confusing, and refactor that.
 into: refactor the concept it keeps re-deriving before the next push, then
 answer what is left.
 
+**A return the comments keep misreading is the contract.** If two findings read
+the same `None`, `False` or status return as something else, the return is the
+finding: change it (raise, or a named result), not the explanation. A fix that
+adds a branch at every call site — `if x is None: raise` here, `if x is None:
+log` there — is the contract asking to be changed; patching the call sites is
+what produces the next round of contradictions.
+
 `repeat-findings <pr>` lists the hunks a reviewer has already come back to.
 
 ## Pitfalls of answering
