@@ -21,7 +21,7 @@
 SHELL := /bin/bash
 .SHELLFLAGS := -eu -o pipefail -c
 
-.PHONY: help setup deps install-hooks check lint lint-check lint-github typecheck format test coverage dist clean merge-markers
+.PHONY: help setup deps install-hooks check lint lint-check lint-github typecheck format test coverage dist clean merge-markers workflows
 
 # CHANGE: tool paths. rustup reads rust-toolchain.toml automatically and
 # installs the pinned toolchain + components on first cargo use.
@@ -47,6 +47,7 @@ help:
 	@echo "  clean          Remove target/ + generated reports"
 
 setup: deps install-hooks
+	@tools/check-workflows.sh --warn
 
 # What the CHECK targets actually need — no hook machinery. A check must
 # never depend on install-hooks (see the deadlock note at the top).
@@ -64,21 +65,29 @@ install-hooks:
 # The exact gate a push must pass — run identically by CI and the pre-push
 # hook (single source of truth; no test run — too slow for a hook, and CI's
 # `make test` already includes these).
-check: deps lint-check typecheck merge-markers
+check: deps lint-check typecheck merge-markers workflows
 
-test: deps lint-check typecheck merge-markers
+test: deps lint-check typecheck merge-markers workflows
 	$(CARGO) test
 
 coverage: deps
 	$(COV) --cobertura --output-path cobertura.xml
 	@echo "${GREEN}✓ cobertura.xml written — CI gate: fail below floor, track the goal${NC}"
 
-lint: deps lint-check
+lint: deps lint-check workflows
 
 # A conflict marker that reached a commit is a merge stopped halfway: the file
 # is wrong, and nothing else reads it.
 merge-markers: deps
 	@tools/check-merge-markers.sh
+
+# GitHub parses every file in .github/workflows/ as a workflow and rejects a
+# bad expression with "workflow file issue" — which creates NO check run, so
+# the pull request looks green while the review bot silently never runs. This
+# also fails on the scaffold placeholders (<PROJECT>, {ACCOUNT_ID}/{GATEWAY})
+# until the repo's secret name and gateway are filled in.
+workflows: deps
+	@tools/check-workflows.sh
 
 lint-check: deps  # Shared with the pre-commit hook — single source of truth for the lint scope
 	$(CARGO) fmt -- --check
