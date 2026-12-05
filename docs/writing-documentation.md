@@ -63,9 +63,8 @@ README.md is for people: one-line purpose, install and quick start, usage
 examples, and the docs table. AGENTS.md is the bootloader described above.
 Agent-facing operational instructions live in AGENTS.md or in a doc it links
 to — never in README. Human onboarding lives in README — never in AGENTS.md.
-Command reference is the CLI's own `--help`: a hand-kept command list in
-either file drifts from the tool and makes the reader re-derive what the tool
-already says.
+Never keep a hand-typed command list in either file — the CLI's own `--help`
+is the command reference, and a copy drifts from the tool.
 
 ## Rules are expensive context — put knowledge in skills
 
