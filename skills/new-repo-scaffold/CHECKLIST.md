@@ -36,6 +36,7 @@ from memory. General applies to every repo; take exactly one language section.
 - [ ] dependabot configured per the 'Dependency updates are automated, with a human boundary' rule in standards/coding-standards.md — grouping and auto-merge as in the examples; the config is `.github/dependabot.yml`, never `.github/workflows/` (GitHub parses every file there as a workflow and fails every push)
 - [ ] Branch workflow: never commit to main, PRs required, protected main
 - [ ] auto-merge armed by workflow on open and on review; gate = one approval + all checks + all conversations resolved
+- [ ] public repo only: a repository Actions policy allows `pull_request_target`, or the dependabot auto-merge workflow fails at startup with no jobs (GitHub blocks that trigger in public repos by default). The command and the event allowlist are in `skill://new-repo-scaffold` §7
 - [ ] `allow_auto_merge` and `delete_branch_on_merge` set; protection has `required_conversation_resolution`
 - [ ] private + free plan: protection and auto-merge are unavailable — public repo, or the convention-only gate recorded
 - [ ] Git hooks run the fast checks — lint, typecheck, secrets scan (gitleaks) — installed by `make setup`; never the full test suite
