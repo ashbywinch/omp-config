@@ -139,6 +139,14 @@ Cut the design history (plan docs hold it), what the PR does not do, follow-up
 work, and decision-neutral metrics. A body over ~40 lines needs a plan doc, not
 a longer PR.
 
+The first paragraph must use words the reader already has. An internal name —
+"the flip", "the switch", a plan increment ("B7-ii") — is not context; it is a
+term the description has not taught. Name the concrete thing (the server, the
+database, the archive files) and define any new term in the first sentence. The
+test: a reader who knows the product but not the plan can follow the opening
+paragraph. The title follows the same rule — no plan increments, no internal
+shorthand.
+
 **In a PR description, leave the `#` off a pull request number.** This is the one
 exception to the rule above, because PR-Agent reads any `#N` in the body as an
 issue to fetch and a PR number crashes the review.
@@ -493,12 +501,6 @@ than you, and that is the reader the code has to work for.
 
 The instruction for answering one is `skill://pr-loop`.
 
-One instance, to show the shape: identity versus span comparison for "is this
-the node the function returns". Round one rejected the address, round two
-rejected the span. The question was neither — the walk was standing on the
-`return` and searching the body for it, so passing the statement kind down
-removed both objections at once.
-
 ### 11c. Zoom out on every comment
 
 Every comment is evidence of confusion: the code's if the reviewer is right, the
@@ -564,11 +566,6 @@ The sections above are the how-to; these are the one-line reminders.
   History, rejected designs and non-goals belong in the plan doc. If the body
   needs a "background" section to be understood, rewrite the change or split
   it.
-- **Poll with `watch-pr.sh <pr> [required-check]`.** It exits with `READY <sha>`
-  when every workflow run and check-run for the head has completed, the required
-  check is `success`, the head is unchanged across two polls, and no thread's last
-  voice is the reviewer; it exits with `NEW THREADS n` when one is. Use it; do not
-  re-derive the conditions in a one-off loop.
 - **Count replies by who spoke last, not by how many comments.** The bot posts under its own login (this repo: `github-actions`, not `github-actions[bot]`), and the agent's replies appear under the token's login, which is not the repo owner's — so `totalCount < 2` and `author != <owner>` both report answered threads as unanswered and vice versa. Unanswered means: the last comment on the thread is the bot's.
 - **The review bot has a context budget, and the failure names the wrong thing.** `custom_model_max_tokens` is the model's CONTEXT (set it to the model's real size — a 1M-token model with 128k here made "the required prompt leaves no input capacity" look like a diff-size problem), `max_model_tokens` caps the INPUT so output has room, and "Review response was truncated" means the answer's budget, not the diff. Check the config before splitting a PR.
 - **Reply when the thread lands, not when the pass ends.** A finding gets its reply the
@@ -576,23 +573,22 @@ The sections above are the how-to; these are the one-line reminders.
   behind the next push leaves the reviewer staring at an unanswered question for a whole
   CI cycle, and it is how a round of findings becomes a wall of them. Pushing is what
   waits for the review to finish; replying never does.
-- **Start the watcher in the same command as the push, and report the shell id
-  it returns.** "The watcher is on it" without a started background job claims a
-  mechanism that does not exist.
+- **Push and watch in one foreground command — never background it.**
+  `git push … && watch-pr.sh <pr> [required-check]` blocks until the watcher
+  prints `READY <sha>` (every run complete, the required check green, the head
+  unchanged, the reviewer's last voice not on a thread) or `NEW THREADS n`; that
+  line is the report. A backgrounded watcher is not a mechanism — its
+  notification can arrive late or not at all, and a forgotten job looks
+  finished. If you cannot wait this turn, say which check is still running and
+  check it next turn.
 - **Fetch the REST zip when `gh run view --log` prints nothing** (§5).
 - **Reading only the `<details>` count** — the review comment has findings
   outside the collapsible sections (security table, compliance links);
   read the full body (§8).
-- **A pre-commit hook blocked your commit — never `--no-verify`.** A hook
-  that modifies files (a formatter) blocks the commit; the safe recovery
-  is to re-stage the hook-modified files and commit again WITH the hook —
-  but first verify what the re-stage captured: a blocked commit's
-  stash/restore cycle can leave the working tree different from your
-  intent, and a blind `git add -A` commits the reverted content silently.
-  `--no-verify` also skips the secrets and standards checks. The fix for
-  a blocked commit is re-stage + verify the staged diff + re-commit with
-  the hook (2026-08-06: a formatter-blocked commit silently shipped a
-  reverted fix).
+- **A pre-commit hook blocked your commit — never `--no-verify`.** Re-stage
+  the hook-modified files (check what the re-stage captured: the stash/restore
+  can silently revert a fix) and re-commit WITH the hook; `--no-verify` also
+  skips the secrets and standards checks.
 - **Cancelling runs prematurely** — checks take minutes and `updatedAt`
   lags; investigate step-level status before cancelling (§5).
 - **Updating a PR description** — never `gh pr edit`, and never append at the
