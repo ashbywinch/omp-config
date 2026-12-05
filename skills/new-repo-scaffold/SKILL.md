@@ -207,6 +207,7 @@ Rules:
 - **Bot-authored pushes are not reviewed by default.** Every commit here is bot-authored, so
   `push_trigger_ignore_bot_commits` must be `false` in the config branch's `.pr_agent.toml`, or the
   action logs `Skipping synchronize: bot commit detected` and the verify step fails with no output.
+- **Actions are pinned to a commit, and the pin is checked.** Every `uses:` names a 40-character commit with the release as a trailing comment (Dependabot writes both). `tools/action_pins.py`, run by the `action-pins` job, resolves each comment against the action's real tags; a commit no release carries may be pinned but must say `untagged`, a claim the check verifies. That is what makes the grouped `github-actions` entry in `.github/dependabot.yml` safe — one PR for every action that moved, checked line by line.
 - **Set `<PROJECT>_API_KEY` as a repo secret BEFORE the first PR** — the review job fails fast without it (observed: secret created after the PR-open event, run dead in 6s). The secret value is the Cloudflare AI Gateway token (`CLOUDFLARE_AIGATEWAY_TOKEN` in the shell environment).
 - **Public repos: allow `pull_request_target` before relying on dependabot auto-merge.** GitHub's default Actions event policy blocks that trigger in public repositories. The run dies as `startup_failure` with zero jobs and one annotation ("GitHub restricts `pull_request_target` on public repositories by default"), which reads like a broken workflow file. Create the repository policy once:
   ```bash
