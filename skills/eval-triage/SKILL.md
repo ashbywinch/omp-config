@@ -57,10 +57,10 @@ in place.
 
 ## Do not blame the model
 
-The model is capable. A failure attributed to the model, the route, or
-"variance" is not a diagnosis. If the exact instruction is present and
-unambiguous, say so with evidence and ask the user before concluding the model
-cannot do it.
+Never conclude that the model cannot do the task. A failure attributed to the
+model, the route or "variance" is not a diagnosis. When the exact instruction is
+present and unambiguous, report that with the evidence — the defect is still in
+the instruction, the context, the output contract or the turn budget.
 
 ## Do not edit without agreement
 
