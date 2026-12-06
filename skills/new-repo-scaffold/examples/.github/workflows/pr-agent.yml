@@ -53,6 +53,19 @@ jobs:
       pull-requests: write
       issues: write
     steps:
+      # Fail with the fix instead of a 401 from the gateway: an account with no
+      # secret and an account with a wrong one both surface as the same opaque
+      # API error from the action. Parse errors in this file are worse still —
+      # GitHub creates no check run at all — so `make workflows` gates those.
+      - name: Check the gateway secret is set
+        env:
+          REVIEW_KEY: ${{ secrets.<PROJECT>_API_KEY }}
+        run: |
+          if [ -z "$REVIEW_KEY" ]; then
+            echo "::error::<PROJECT>_API_KEY is not set on this repository — run: gh secret set <PROJECT>_API_KEY"
+            exit 1
+          fi
+
       # The house review image: upstream's release plus the org's patches
       # (currently the malformed-prediction repair). Built and republished
       # weekly by ashbywinch/pr-agent's `image` workflow; the tag moves only
@@ -83,7 +96,7 @@ jobs:
       # SECURITY: checkout the DEFAULT branch, not the PR head — the script
       # runs with GITHUB_TOKEN, and a PR could replace tools/check_review_posted.py
       # with code that exfiltrates it. python3 -I only blocks stdlib shadowing.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.event.repository.default_branch }}
       - name: Fail loud if no review covers the head commit

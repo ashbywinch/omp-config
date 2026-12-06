@@ -1,7 +1,8 @@
-# Makefile for <project> — single dev entry point
+# Makefile for <project> — build/release entry point
 #
-# CHANGE: `<pkg>` -> your package name; add project-specific targets below
-# the `clean` target (keep them behind `deps`, never `install-hooks`).
+# CHANGE: `<pkg>` -> your package name; add build/release targets below the
+# `clean` target (keep them behind `deps`, never `install-hooks`).
+# Operational tooling belongs in the CLI (`<tool> --help`), not here.
 #
 # DO NOT CHANGE:
 # - SHELL + .SHELLFLAGS (the shell pin): make's default /bin/sh is dash on
@@ -16,13 +17,22 @@
 SHELL := /bin/bash
 .SHELLFLAGS := -eu -o pipefail -c
 
-.PHONY: help setup deps uv-sync install-hooks run test test-e2e check lint lint-check lint-github typecheck typecheck-update-baseline format coverage clean merge-markers
+.PHONY: help setup deps uv-sync install-hooks install-lucidlint lucidlint run test test-e2e check lint lint-check lint-github typecheck typecheck-update-baseline format coverage clean merge-markers workflows
 
 # CHANGE: tool paths. uv is the package manager (installs itself if missing).
 PYTHON := .venv/bin/python
 UV := $(shell command -v uv 2>/dev/null || echo $(HOME)/.local/bin/uv)
 RUFF := .venv/bin/ruff
 PYTEST := .venv/bin/pytest
+
+# lucidlint is a pinned release bundle, not a pip dependency. The version
+# marker is written only after SHA256SUMS verifies, so a stale bundle from an
+# earlier pin is replaced rather than silently gate-keeping an old rule set.
+LUCIDLINT_VERSION ?= 0.10.0
+LUCIDLINT_ARCH ?= x86_64-unknown-linux-musl
+LUCIDLINT_DIR := .tools/lucidlint
+LUCIDLINT_BUNDLE := $(LUCIDLINT_DIR)/lucidlint.py
+LUCIDLINT_VERSION_FILE := $(LUCIDLINT_DIR)/version.txt
 
 # Colors
 GREEN := \033[0;32m
@@ -38,10 +48,13 @@ help:
 	@echo "  ${GREEN}make lint${NC}         Check code quality"
 	@echo "  ${GREEN}make format${NC}       Auto-fix formatting issues"
 	@echo "  ${GREEN}make coverage${NC}     Run tests with coverage report"
+	@echo "  ${GREEN}make lucidlint${NC}    Run the pinned code-health gate (no baseline)"
+	@echo "  ${GREEN}make workflows${NC}    Check .github/ parses and has no scaffold placeholders"
 	@echo "  ${GREEN}make clean${NC}        Remove .venv and generated files"
 
-setup: deps install-hooks
+setup: deps install-hooks install-lucidlint
 	@[ -f .env ] || cp .env.example .env
+	@tools/check-workflows.sh --warn
 	@echo "${GREEN}✓ Setup complete${NC}"
 
 # What the CHECK targets actually need — no hook machinery. A check must
@@ -64,15 +77,39 @@ install-hooks:
 	done
 	@echo "${GREEN}✓ Hooks installed (pre-commit: lint + gitleaks; pre-push: make check)${NC}"
 
+install-lucidlint:
+	@if [ "$$(cat $(LUCIDLINT_VERSION_FILE) 2>/dev/null)" = "$(LUCIDLINT_VERSION)" ]; then \
+	  echo "lucidlint $(LUCIDLINT_VERSION) already provisioned"; \
+	else \
+	  echo "provisioning lucidlint $(LUCIDLINT_VERSION)"; \
+	  rm -rf $(LUCIDLINT_DIR); \
+	  mkdir -p $(LUCIDLINT_DIR); \
+	  curl -fsSLo $(LUCIDLINT_DIR)/lucidlint-v$(LUCIDLINT_VERSION)-$(LUCIDLINT_ARCH).tar.gz \
+	    https://github.com/ashbywinch/lucidlint/releases/download/v$(LUCIDLINT_VERSION)/lucidlint-v$(LUCIDLINT_VERSION)-$(LUCIDLINT_ARCH).tar.gz; \
+	  curl -fsSLo $(LUCIDLINT_DIR)/SHA256SUMS \
+	    https://github.com/ashbywinch/lucidlint/releases/download/v$(LUCIDLINT_VERSION)/SHA256SUMS; \
+	  (cd $(LUCIDLINT_DIR) && grep "lucidlint-v$(LUCIDLINT_VERSION)-$(LUCIDLINT_ARCH).tar.gz" SHA256SUMS | sha256sum --check --status); \
+	  tar -xzf $(LUCIDLINT_DIR)/lucidlint-v$(LUCIDLINT_VERSION)-$(LUCIDLINT_ARCH).tar.gz -C $(LUCIDLINT_DIR) --strip-components=1; \
+	  rm -f $(LUCIDLINT_DIR)/lucidlint-v$(LUCIDLINT_VERSION)-$(LUCIDLINT_ARCH).tar.gz $(LUCIDLINT_DIR)/SHA256SUMS; \
+	  echo "$(LUCIDLINT_VERSION)" > $(LUCIDLINT_VERSION_FILE); \
+	fi
+
+# No baseline: every finding is work to do. --warn keeps the scanner's exit
+# out of the decision, so the summary is the single source of truth; a
+# scanner crash still fails the first line loudly.
+lucidlint: install-lucidlint
+	@$(PYTHON) $(LUCIDLINT_BUNDLE) --repo . --warn --json > $(LUCIDLINT_DIR)/.last.json
+	@$(PYTHON) -c 'import json, sys; d = json.load(open(sys.argv[1])); a = d["actions"]; f = sum(x["severity"] == "fail" for x in a); w = len(a) - f; print(f"lucidlint: {len(a)} finding(s) — {f} fail, {w} warn" if a else "lucidlint: clean"); sys.exit(1 if a else 0)' $(LUCIDLINT_DIR)/.last.json
+
 run: setup
 	@$(UV) run --env-file .env python -m <pkg>
 
 # The exact gate a push must pass — run identically by CI and the pre-push
 # hook (single source of truth; no test run — too slow for a hook, and CI's
 # `make test` already includes these).
-check: deps lint-check typecheck merge-markers
+check: deps lint-check typecheck merge-markers workflows lucidlint
 
-test: deps lint-check typecheck merge-markers
+test: deps lint-check typecheck merge-markers workflows lucidlint
 	@$(PYTEST) tests/ -q --tb=short
 
 test-e2e: deps lint-check
@@ -85,12 +122,20 @@ coverage: deps
 	@$(UV) run coverage html
 	@echo "${GREEN}Coverage report: htmlcov/index.html${NC}"
 
-lint: deps lint-check
+lint: deps lint-check workflows
 
 # A conflict marker that reached a commit is a merge stopped halfway: the file
 # is wrong, and nothing else reads it.
 merge-markers: deps
 	@tools/check-merge-markers.sh
+
+# GitHub parses every file in .github/workflows/ as a workflow and rejects a
+# bad expression with "workflow file issue" — which creates NO check run, so
+# the pull request looks green while the review bot silently never runs. This
+# also fails on the scaffold placeholders (<PROJECT>, {ACCOUNT_ID}/{GATEWAY})
+# until the repo's secret name and gateway are filled in.
+workflows: deps
+	@tools/check-workflows.sh
 
 lint-check: deps  # Shared with the pre-commit hook — single source of truth for the lint scope
 	@$(RUFF) check <pkg>/ tests/

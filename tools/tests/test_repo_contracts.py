@@ -7,6 +7,7 @@ test below fails on a non-empty list. This is the gate — `make test` runs the
 unittest suite, so a contract that stops being true stops the build.
 """
 
+import re
 import subprocess
 import tomllib
 import unittest
@@ -44,7 +45,12 @@ class RepoContractsTest(unittest.TestCase):
 
     def test_the_scaffold_examples_match_their_tools(self):
         """tools/ is canonical; the scaffold copies are generated from it."""
-        for name in ("check_review_posted.py", "check-merge-markers.sh"):
+        for name in (
+            "check_review_posted.py",
+            "check-merge-markers.sh",
+            "check-workflows.sh",
+            "action_pins.py",
+        ):
             canonical = REPO / "tools" / name
             example = REPO / "skills/new-repo-scaffold/examples/tools" / name
             self.assertEqual(
@@ -66,6 +72,34 @@ class RepoContractsTest(unittest.TestCase):
                 "pr-desk-watch": "tools.pr_desk_watch:main",
             },
         )
+
+
+class ActionPinShapeTest(unittest.TestCase):
+    """Every action in the scaffold templates is a commit with a version comment.
+
+    Offline by design: resolving a comment against the action's real tags is
+    `tools/action_pins.py`'s job, and it runs in the generated repo's CI. This
+    pins the shape, so a template cannot ship a mutable tag again.
+    """
+
+    USES = re.compile(r"uses:\s*(?P<repo>[\w.-]+/[\w.-]+)@(?P<ref>[^\s#]+)(?:\s*#\s*(?P<comment>.*))?")
+
+    def test_every_template_action_is_pinned_with_a_version_comment(self) -> None:
+        workflows = sorted(
+            (REPO / "skills/new-repo-scaffold/examples/.github/workflows").glob("*.yml")
+        )
+        self.assertTrue(workflows)
+        problems = [
+            f"{path.name}:{number}: {line.strip()}"
+            for path in workflows
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
+            if (match := self.USES.search(line))
+            and (
+                not re.fullmatch(r"[0-9a-f]{40}", match.group("ref"))
+                or not re.search(r"\bv\d+(?:\.\d+){0,2}\b", match.group("comment") or "")
+            )
+        ]
+        self.assertEqual(problems, [], "unpinned action(s) in the scaffold templates")
 
 
 if __name__ == "__main__":

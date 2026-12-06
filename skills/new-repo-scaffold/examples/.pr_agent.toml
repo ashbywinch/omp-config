@@ -103,6 +103,11 @@ Review every exemption form that section names (`lucidlint: ignore`, `ignore-fil
 [github_action_config]
 handle_push_trigger = true
 auto_improve = false
+# The harness pushes commits as an App (`sender.type == "Bot"`), and
+# PR-Agent's default SKIPS those synchronize events — an agent-driven PR
+# would get only its first review, and every later push would leave the
+# verify check red with no stated reason. Review every synchronize.
+push_trigger_ignore_bot_commits = false
 # -i is what makes a push review only the commits since the last review:
 # the image triggers incremental review from the argument, not a setting.
 push_commands = ["/review -i"]

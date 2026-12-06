@@ -46,6 +46,10 @@ Read the target skill/plan and adopt its expert role. For example, if the sessio
 
 Run the target skill/plan with full focus. Track progress and capture outputs.
 
+**Before starting the work, load the skill whose description fits it.** A
+reconciliation, a filing and a letter in someone's voice each have one; the
+session block names only the session.
+
 **Watch for:**
 - User corrections or process redirections — flag for later improvement
 - Scope creep ("while we're at it...") — note it, stay on track

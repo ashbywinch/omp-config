@@ -3,7 +3,7 @@ name: new-repo-scaffold
 description: |
   Scaffold a new project repository ("shell repo") using the house best
   practices observed across books_to_anki, chat-workflow, energy_envelope,
-  houses, side-by-side, kilocode: Makefile as the single dev entry point,
+  houses, side-by-side, kilocode: Makefile as the build/release entry point,
   CI that delegates to make, gated code coverage, docs standards triplet,
   git hygiene. Splits general (language-agnostic) practices from
   language-specific toolchain layers (Python, JS/TS, Rust, other).
@@ -22,9 +22,15 @@ Scaffold in this order: Makefile → CI → coverage → git hygiene → entry d
 
 ## General layer
 
-### 1. Makefile is the single dev entry point
+### 1. Makefile is the build/release entry point
 
-Every dev action goes through `make`; CI runs make targets, never raw tool commands. energy_envelope states the contract explicitly: "CI runs exactly: `make install && make lint && make test`".
+The Makefile carries the build, release and dev-loop commands and the gates CI
+runs — `setup`/`install`, `lint`, `test`, `coverage`, `format`, `clean`,
+`run`/`stop`, `dist`. It is **not** a registry for the application's
+operational tools: a tool command belongs in the CLI, where it generates its
+own `--help`. CI runs the make gate (`install`, `lint`, `test`, `coverage`),
+never raw tool commands. energy_envelope states the contract explicitly: "CI
+runs exactly: `make install && make lint && make test`".
 
 **Template: `skill://scaffold-language-layers/examples/<stack>/Makefile`** — copy it into the new repo, then edit the `CHANGE` points (package name, versions, project targets). Each example file carries a `CHANGE` / `DO NOT CHANGE` comment header — the comments say *what* and *why*; the invariants below say *when* it's OK to deviate. The stack-specific examples (Makefile, pyproject, typechecker config, hooks) live in the language layer's `examples/<stack>/` dir; the general examples (dotfiles, CI, AGENTS.md, review bot) live in `examples/` here. A repo takes the general dir + exactly one stack dir.
 
@@ -37,6 +43,7 @@ Deviating from the template is allowed only where the rules say so:
 - **`deps` never depends on `install-hooks`** — a hook that calls `make check` would re-copy/refuse the very hook file (the pre-push deadlock). Check targets depend on `deps` (uv sync), and `install-hooks` depends on nothing check-related.
 - **`check` = `lint-check typecheck`** — the single gate CI and the pre-push hook both run; same command, no drift. No test run in the hook (too slow; CI's `make test` includes the checks).
 - **Tool paths as variables** at top (`PYTHON := .venv/bin/python`, `RUFF := .venv/bin/ruff`).
+- **No per-tool Makefile targets.** If you are wrapping a tool operation (`convert`, `sync`, `inspect`, a one-off repair), add a CLI command instead. The Makefile may call the CLI for build/release steps and `run`/`stop`; it does not become the command index — that is `<tool> --help`.
 - **Pin the language runtime.** CI (`setup-node`/`setup-python` action) and local dev (`.nvmrc`, `.python-version`) use the **same** version; local dev must match CI — pinning CI only is the smell (side-by-side/houses pin CI only, kilocode pins bun via `packageManager`).
 - **Type checking is a first-class gate.** The language's type checker is configured (strict where the toolchain allows), gated inside `make test` on the **error count** (never the bare exit code — a checker that exits nonzero on warnings fails every environment differently), and included in the fast commit checks where the toolchain permits. Rust: the gates are `cargo check --all-targets` (type) + `clippy -D warnings` (lint) — deterministic under the `rust-toolchain.toml` pin, so no baseline (see `skill://scaffold-language-layers`). Errors gate the commit; they are fixed, never suppressed (anti-fragile: a `# type: ignore` needs a comment). **Baseline-locked repos (recommended):** the checker runs against a committed baseline and fails on drift in BOTH directions — a NEW error AND a stale baseline entry (an error the code no longer produces). The stale direction is the one that bites: a fix that removes a diagnostic without refreshing the baseline s…
 
@@ -129,8 +136,8 @@ vacuously. Follow the skill rather than another repo's test:
 
 ### 5. Entry docs: README for humans, AGENTS.md for agents
 
-- `README.md` (humans): one-line purpose, Quick Start via `make`, usage examples, docs table.
-- `AGENTS.md` (agents): **template: `examples/AGENTS.md`** — copy it; it's the bootloader (quick start, decision tree to `docs/`, tool table, testing/secrets/git rules). The bootloader principle and discoverability rule are in the documentation standard — apply them, don't restate them.
+- `README.md` (humans): one-line purpose, Quick Start via `make`, usage examples, docs table — human entry only, never agent operations.
+- `AGENTS.md` (agents): **template: `examples/AGENTS.md`** — copy it; it's the bootloader (quick start, decision tree to `docs/` and `<tool> --help` for commands, tool table, testing/secrets/git rules). The bootloader principle and discoverability rule are in the documentation standard — apply them, don't restate them.
 - `docs/` standards triplet, checked by PR-Agent:
   - `docs/coding-standards.md` — copy the **canonical global standard** (`standards/coding-standards.md` in the omp-config repo) **in full**, then append the **language layer's conventions** (per `skill://scaffold-language-layers`), then project rules. The reviewer reads only `repo_context_files` — a rule that lives only in this skill is **invisible to review**: language-specific standards must be materialized into the repo copy. The copy must carry the full set: the design principles (separation of concerns, types over primitives, quantities carry units, Money not float, no over-abstraction, anti-fragile, fail fast with user-visible errors, no shims, one-way invariants, UTC datetimes, cache hygiene, batch APIs, real content never in code, derived data regenerated, argv forwarding, AI output as proposed), DI, testing, documentation, language conventions.
   - `docs/testing-standards.md` — tests mirror module paths, deterministic (no wall-clock, network, or order dependence; seeded randoms), assert behavior not implementation, DI fakes over `unittest.mock.patch`.
@@ -141,7 +148,9 @@ vacuously. Follow the skill rather than another repo's test:
 
 ### 6. PR review, dependency automation & LLM provider config
 
-**Working files: `examples/.pr_agent.toml` + `examples/.github/workflows/pr-agent.yml` + `examples/tools/check_review_posted.py`** — copy them into the new repo, create the `pr-agent-config` branch holding the `.pr_agent.toml`, and set the `<PROJECT>_API_KEY` secret (the Cloudflare AI Gateway token) BEFORE the first PR. The example file comments explain the security invariants and failure modes — read them.
+**Working files: `examples/.pr_agent.toml` + `examples/.github/workflows/pr-agent.yml` + `examples/tools/check_review_posted.py` + `examples/tools/check-workflows.sh`** — copy them into the new repo, create the `pr-agent-config` branch holding the `.pr_agent.toml`, and set the `<PROJECT>_API_KEY` secret (the Cloudflare AI Gateway token) BEFORE the first PR. The example file comments explain the security invariants and failure modes — read them.
+
+Two guard rails exist because both failures are silent in the PR UI. A placeholder left in `pr-agent.yml` or `.pr_agent.toml` is a **parse** error: GitHub creates no check run, so the PR looks green while the bot never reviews. The placeholders are `${{ secrets.<PROJECT>_API_KEY }}` and `{ACCOUNT_ID}/{GATEWAY}`. `make workflows` (in `check`/`test`/`lint`, and a warning at `setup`) fails on those and on a non-workflow file under `.github/workflows/`. Inside the job, a first step asserts the secret is non-empty, so an unset secret reports the `gh secret set` command instead of the gateway's opaque 401. The action's own failure text cannot tell the two apart.
 
 ### 6b. LLM provider convention
 
@@ -169,13 +178,24 @@ git add -A && git commit -m "Initial scaffold"
 gh repo create <name> --source . --push --private
 
 # Branch protection goes AFTER the first CI run: GitHub refuses to require a
-# status check that has never run. The check name must match the CI job name
-# ("build-and-test" in the template above).
-gh api repos/<owner>/<name>/branches/main/protection -X PUT \
-  -H "Accept: application/vnd.github+json" \
-  -F required_status_checks='{"strict":true,"contexts":["build-and-test"]}' \
-  -F required_pull_request_reviews='{"required_approving_review_count":1}' \
-  -F enforce_admins=false
+# status check that has never run. The check names must match the CI job names
+# ("build-and-test" in the template above; add "action-pins" when the repo ships
+# tools/action_pins.py, since that job runs on every PR).
+#
+# The body goes in with --input -. `gh api -F key='{"json":...}'` sends the value
+# as a STRING, and the API rejects it ("No subschema in anyOf matched") — the
+# wrong recipe costs an hour and looks like a permissions problem.
+gh api repos/<owner>/<name>/branches/main/protection -X PUT --input - <<'JSON'
+{
+  "required_status_checks": {"strict": true, "contexts": ["build-and-test", "action-pins"]},
+  "enforce_admins": false,
+  "required_pull_request_reviews": {"required_approving_review_count": 1},
+  "required_conversation_resolution": true,
+  "restrictions": null,
+  "allow_force_pushes": false,
+  "allow_deletions": false
+}
+JSON
 ```
 
 **Auto-merge is armed on every PR, and the gate is approval, checks and conversations.** Arming is a
@@ -198,7 +218,19 @@ Rules:
 - **Bot-authored pushes are not reviewed by default.** Every commit here is bot-authored, so
   `push_trigger_ignore_bot_commits` must be `false` in the config branch's `.pr_agent.toml`, or the
   action logs `Skipping synchronize: bot commit detected` and the verify step fails with no output.
+- **Pin every action to a commit SHA with the release as a trailing comment** (Dependabot writes both), and wire `tools/action_pins.py` as the `action-pins` job. The check resolves each comment against the action's real tags; a commit no release carries may be pinned but its comment must say `untagged`, and the check verifies that. This is what makes the grouped `github-actions` entry safe: one PR for every action that moved, checked line by line.
 - **Set `<PROJECT>_API_KEY` as a repo secret BEFORE the first PR** — the review job fails fast without it (observed: secret created after the PR-open event, run dead in 6s). The secret value is the Cloudflare AI Gateway token (`CLOUDFLARE_AIGATEWAY_TOKEN` in the shell environment).
+- **Public repos: allow `pull_request_target` before relying on dependabot auto-merge.** GitHub's default Actions event policy blocks that trigger in public repositories. The run dies as `startup_failure` with zero jobs and one annotation ("GitHub restricts `pull_request_target` on public repositories by default"), which reads like a broken workflow file. Create the repository policy once:
+  ```bash
+  gh api -X POST repos/<owner>/<name>/actions/policies --input - <<'JSON'
+  {"name": "Allow pull_request_target", "enforcement": "active",
+   "rules": [{"type": "restrict_action_events",
+              "parameters": {"allowed_events": ["pull_request", "pull_request_target",
+                                                "push", "workflow_dispatch", "workflow_run",
+                                                "schedule", "release", "merge_group"]}}]}
+  JSON
+  ```
+  The rule is an allowlist: name every event the repo's workflows use, or the ones omitted stop triggering. After the policy exists, a `pull_request_target` run starts and shows `skipped` (the actor guard) instead of `startup_failure`.
 
 ## Language layers — see `skill://scaffold-language-layers`
 

@@ -44,6 +44,7 @@ equivalent.
 - **Semantic types, the library choices** (the generic rules are in the global standard — `docs/coding-standards.md`): **pint** for quantities (`pint.Quantity`, never bare `float`/`int` for distances, durations, speeds), and a **Money type with currency** for money (houses uses `money.Money`; never bare `float`, never bare `Decimal` in signatures). Houses' conventions: turn numeric literals into quantities by *multiplying by a one-unit `Quantity` constant* (`KM = 1.0 * ureg.km; radius = 4.0 * KM`), never by calling the `Quantity` constructor with a literal unit string; define the constants once per package from a single `UnitRegistry` (pint forbids mixing registries); wire formats stay unit-named bare numbers (pint has no JSON representation).
 - **Materialization.** These Python conventions — the library choices above, the ruff/pyrefly gates, pytest conventions, the three-LSP standard, the flat layout — are appended to the repo's `docs/coding-standards.md` as a "Python conventions" section when scaffolding. The review bot reads only `repo_context_files`; a toolchain rule that stays only in this skill is invisible to review (a fresh repo would pass review while violating the semantic-type rules).
 - Layout: flat package at repo root `<pkg>/` (newer repos) with `[tool.setuptools.packages.find] include = ["<pkg>*"]`; use `src/` layout only when distributing on PyPI (books_to_anki — it forces `pip install -e .` before tests, catching packaging bugs). Flat is the converged house style for internal tools. A CLI needs `<pkg>/__main__.py` — the run target (`python -m <pkg>`) fails with "No module named <pkg>.__main__" without it.
+- **CLI: Typer** (the chat-workflow choice) when the repo exposes operational commands. Add `typer` to dependencies, expose `[project.scripts] <tool> = "<pkg>.cli:app"`, and make every operation a `@app.command()`; `--help` is then the command index. `python -m <pkg>` calls the same app for the `run` target. Do **not** put tool subcommands in the Makefile or a hand-kept command list in README — the CLI's help is the source. A library or service with no operational commands needs no CLI.
 - Type checker: **pyrefly** — the only accepted type checker. **Decision
   (2026-08-26): pyrefly alone** — one checker to configure, gate, and
   support; previously "recommended" with basedpyright/mypy alternatives
@@ -81,7 +82,17 @@ equivalent.
   the sample config), while possibly-unbound-across-flows is pyrefly's
   `unbound-name` — ruff does not cover that class — so each class shows
   exactly one diagnostic, from the right server, at the moment of typing.
-- Dev deps in PEP 735 `[dependency-groups] dev`: pytest, pytest-cov, ruff, **lucidlint** (the gate linter), **pyrefly**, and **archunitpython** for the architecture-layer self-check (§3b). `uv sync` installs them by default. No plain-pip support, so extras (`[project.optional-dependencies]`) are not used. Never split deps across both mechanisms — chat-workflow does, which is a smell. **Working file: `examples/python/pyproject.toml`** — copy it, edit the CHANGE points.
+- **lucidlint gate, no baseline** (working file: `examples/python/Makefile`).
+  lucidlint is a **self-contained release bundle, not a pip dependency**.
+  `make install-lucidlint` downloads the pinned release and verifies its
+  version marker against the SHA256, so a stale `.tools/lucidlint/` cannot
+  gate-keep an old rule set. `make lucidlint` runs it. Add both to `setup`,
+  `check`, and `test`; gitignore `.tools/`. **Never commit a `lucidlint.json` baseline** —
+  every finding is work to do. A rule the house standard intentionally
+  permits gets a documented `.lucidlint.toml` config ignore with a why a
+  reviewer can check (the standard's suppression rule), never a debt ledger.
+  The gate runs the same pinned binary in CI and locally.
+- Dev deps in PEP 735 `[dependency-groups] dev`: pytest, pytest-cov, ruff, **pyrefly**, and **archunitpython** for the architecture-layer self-check (§3b). `uv sync` installs them by default. No plain-pip support, so extras (`[project.optional-dependencies]`) are not used. Never split deps across both mechanisms — chat-workflow does, which is a smell. **Working file: `examples/python/pyproject.toml`** — copy it, edit the CHANGE points.
 - Git hooks: **raw `scripts/pre-commit` + `scripts/pre-push`** (working
   files: `examples/python/scripts/pre-commit` + `examples/python/scripts/pre-push`),
   installed by `make install-hooks` (via `make setup`). The pre-commit hook
@@ -106,7 +117,8 @@ equivalent.
 ### JS/TS (side-by-side, houses/frontend, kilocode)
 
 Template: `skill://scaffold-language-layers/examples/js/Makefile` — the one-shots, `install-hooks`
-(which fails when husky did not set `core.hooksPath`), `merge-markers`, the `check` composition, and `deps` prerequisites on every check target so `make test` works on a fresh clone.
+(which fails when husky did not set `core.hooksPath`), `merge-markers`, `workflows` (the
+`.github/` parse + placeholder guard — language-agnostic, in every layer), the `check` composition, and `deps` prerequisites on every check target so `make test` works on a fresh clone.
 
 - **Script names, coverage reporters, TS flags and the eslint/prettier ordering are files, not prose:**
   `skill://scaffold-language-layers/examples/js/` ships `package.json` (scripts mirroring the make

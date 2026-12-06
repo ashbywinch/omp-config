@@ -32,8 +32,8 @@ and audience. Each doc has a single topic and a single audience. Content
 that belongs to a different audience or topic goes in that doc, linked —
 never copied in.
 
-All documentation must be usable by humans or by AI agents; both navigate
-from the entry point of AGENTS.md. Skills are exempt from the reachability
+All documentation must be usable by humans or by AI agents; humans navigate
+from README.md, agents from AGENTS.md. Skills are exempt from the reachability
 rule — a harness discovers them through its own mechanism (rationale and
 scope in docs/documentation-structure.md).
 
@@ -56,6 +56,15 @@ rules that apply to **every** agent in the repo — nothing more. Content that
 only some agents need belongs in the doc the tree links to, never in
 AGENTS.md itself. Test: is this genuinely relevant to 100% of agents
 working in this repo? If not, it does not belong in the bootloader.
+
+## README is the human entry point; AGENTS.md is the agent entry point
+
+README.md is for people: one-line purpose, install and quick start, usage
+examples, and the docs table. AGENTS.md is the bootloader described above.
+Agent-facing operational instructions live in AGENTS.md or in a doc it links
+to — never in README. Human onboarding lives in README — never in AGENTS.md.
+Never keep a hand-typed command list in either file — the CLI's own `--help`
+is the command reference, and a copy drifts from the tool.
 
 ## Rules are expensive context — put knowledge in skills
 
@@ -277,7 +286,11 @@ fact and decision.
 - **Size ceilings.** Always-loaded files (AGENTS.md, CLAUDE.md, skill
   bodies) target ~150–200 lines / <32 KiB — loaded in full every session,
   so bloat is paid every session. Referenced docs can be longer, but
-  densify prose first.
+  densify prose first. **Over a ceiling means the file is carrying a second
+  concern: split it into one file per concern and link them — never delete
+  rules, examples or why-lines to fit.** Trimming to a number is how a
+  standard loses the lesson it exists for; the size test is the signal to
+  refactor.
 - **Link, don't paste.** A fact lives in exactly one place; other docs link
   to it. References one level deep — a doc points to another doc, not
   through a chain.
