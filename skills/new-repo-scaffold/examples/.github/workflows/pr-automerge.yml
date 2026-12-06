@@ -1,8 +1,11 @@
 # Caller for the house PR auto-merge. Copy this file into a repo, then:
 #   gh variable set OMP_APP_ID --repo <owner>/<name> --body <app-id>
 #   gh secret set OMP_APP_PRIVATE_KEY --repo <owner>/<name> < app-private-key.pem
-# The App needs Contents: write and Pull requests: write, and must be installed
-# on the repo. Set allow_auto_merge and delete_branch_on_merge, and require one
+# The App needs Contents: write, Pull requests: write and Actions: write, and
+# must be installed on the repo. Actions: write is not optional: the branch
+# update this workflow performs is attributed to the App, and the runs that
+# update triggers wait in `action_required` until the App approves them.
+# Set allow_auto_merge and delete_branch_on_merge, and require one
 # approving review plus the CI checks in the main ruleset.
 # Private repo without GitHub Pro: use merge-when-approved.yml instead.
 # The reusable workflow never approves or merges directly.
@@ -23,7 +26,7 @@ jobs:
   automerge:
     permissions:
       contents: read
-    uses: ashbywinch/omp-config/.github/workflows/pr-automerge.yml@v0.2.7
+    uses: ashbywinch/omp-config/.github/workflows/pr-automerge.yml@v0.2.14
     with:
       app_id: ${{ vars.OMP_APP_ID }}
     secrets:
