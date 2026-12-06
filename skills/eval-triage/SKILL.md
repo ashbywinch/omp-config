@@ -71,5 +71,6 @@ Changing the default prompt text, a step docstring, a framework rule or a turn
 budget is a product decision. Propose the exact change and get the user's
 agreement first.
 
-The repository's testing standard is the normative detail; this skill is the
-gate that keeps the diagnosis before the edit.
+The testing standard is the normative detail — `standards/testing-standards.md`,
+or `docs/testing-standards.md` in a scaffolded code repo. This skill is the gate
+that keeps the diagnosis before the edit.
