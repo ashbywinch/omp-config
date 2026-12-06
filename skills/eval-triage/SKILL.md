@@ -16,16 +16,16 @@ Read the record, not the summary. The transcript carries the prompts the step
 sent, the events including the model's `thinking`, the full error rather than its
 first line, and any files the run wrote.
 
-Then write the diagnosis:
+Then investigate the failure thoroughly, from that transcript:
 
-- the failing turn;
+- which turn failed;
 - the instruction the model followed, and the one it ignored;
 - the prompt section each came from — the default step prompt text, the
   finish text, or the step docstring;
 - the layer: output contract or error, prompt or context, or turn budget.
 
-Do not edit a prompt, a configuration, a budget or a framework class until the
-diagnosis is written down.
+Do not edit a prompt, a configuration, a budget or a framework class until that
+investigation is complete.
 
 ## Choose the layer
 
@@ -33,8 +33,9 @@ diagnosis is written down.
   error at the failure point did not say what to do next.
 - **Prompt or context:** an instruction is missing, or two instructions
   conflict.
-- **Turn budget:** only when the designed flow does not fit. When a run hits its
-  budget, fix the loop or split the oversized step; do not raise the number.
+- **Turn budget:** only after the transcript shows the agent behaved correctly
+  and still hit the limit. A step is never sized by a turn count; split one only
+  when it mixes concerns. Check the transcript first, then raise the limit.
 
 ## Default prompt or a class-specific prompt
 
@@ -58,9 +59,9 @@ in place.
 ## Do not blame the model
 
 Never conclude that the model cannot do the task. A failure attributed to the
-model, the route or "variance" is not a diagnosis. When the exact instruction is
-present and unambiguous, report that with the evidence — the defect is still in
-the instruction, the context, the output contract or the turn budget.
+model, the route or "variance" is not a diagnosis. When the instruction is
+ambiguous, read the model's `thinking` to find out why the instruction was not
+followed.
 
 ## Do not edit without agreement
 
