@@ -217,14 +217,20 @@ stays green when it goes stale.
 Write what is true now, and give the reason when the reader could not work it out
 themselves: "Set the timeout to 30s, because a cold start can take 20s."
 
-Never write how it came to be — what changed, who decided, what failed before,
-when it happened. And never justify a rule whose reason is plain: "Do not copy a
-value into an unrelated field" needs no because-clause.
+**A sentence is history when it refers to a prior state, a change, a decision or
+its maker, or the date something happened.** Rewrite it as the rule that holds
+now, or delete it.
 
 ✗ "The timeout was raised from 5s to 30s after the March outage."
 
 ✓ "Set the timeout to 30s, because a cold start can take 20s and the shorter
 wait reports a failure that has not happened."
+
+**Do not justify a rule whose reason is plain.** "Do not copy a value into an
+unrelated field" needs no because-clause. An explanation earns its place by
+putting the instruction in context — why the rule exists, what goes wrong
+without it. When the reader can already see the reason, the explanation costs
+tokens and adds nothing; delete it.
 
 ## API keys never go in docs
 
@@ -250,10 +256,20 @@ fact and decision.
 - **Write the instruction, not an aphorism about it.** "When a task's date has
   passed, ask whether the work is still owed" is the rule. "A passed date is a
   question" is a sentence about the rule, and the reader cannot act on it.
-- **Name the actor and the action.** Do not open a sentence with an article for
-  something the reader has not met — "a passed date", "the urgent set". Say who
-  does what, or name the concrete object. A dangling article makes the reader
-  work out what the sentence is about before they can obey it.
+- **Introduce a thing before you refer to it.** The first mention names the
+  thing — "the `Receipt` column", "a written-off receipt", "`backup.py`" — or
+  defines it, or links to where it is defined, when the reader cannot know it
+  from the context they already have. After that, every referring word points
+  back to what was named earlier in the same paragraph: "the X", "it", "they",
+  "them", "this", "that", "these", "those", "the former", "the latter", "the
+  same". **A referring word with nothing earlier in the paragraph to point at is
+  a dangling reference, whichever word it is** — the reader has to guess, and a
+  nearby noun of the right shape is often the wrong guess. An article must pick
+  out one thing unambiguously; when it cannot, name the thing again.
+
+  ✗ "It runs nightly." — what runs?
+  ✗ "Open it, then run `make check`." — open what?
+  ✓ "`backup.py` runs nightly. The job writes `data.db` and exits."
 - **Tell the reader what to do, and only what they need.** A doc earns its place
   by the action it enables: run this, set that, answer this question. Cut the
   rest, including the sentence that explains why the rule exists when the reason
@@ -313,6 +329,21 @@ Give each kind its own sentence. Write "`cache.py` reads `cache.toml`
 at startup" as the fact. Write "edit that file, then run `cache gc`" as
 the command.
 
+Acceptable, because the reader can check it and act on it: "`cache.py` reads
+`cache.toml` at startup", "the export is in `Receipts/2026/06`", "the sheet has
+nine columns".
+
+Not acceptable in a doc, whatever tense it is in:
+
+- **a metaphor** — "the sheet is the record", "the queue is the lungs of the
+  service". Say what is concrete: "the sheet holds every row the record
+  requires", or write the rule as a norm.
+- **an opinion** — "this is the cleanest shape", "the better approach". Say what
+  it does, or give the reason as a reason.
+- **a norm wearing a fact's clothes** — "the row keeps its gap visible" reports
+  an ought as an is. Write a rule with **must** or **should**: "a row must keep
+  its gap visible".
+
 Write each section by these rules:
 
 - **State the rule, not the steps.** Write "every block carries its task ID",
@@ -325,10 +356,6 @@ Write each section by these rules:
 - **Write one idea per sentence.** Write each idea in its own sentence.
 - **Write in the active voice.** Write "`backup.py` writes `data.db`",
   not "`data.db` is written by `backup.py`".
-- **Make every noun knowable.** Write each noun so the reader can tell,
-  with the context they already have, which thing it refers to. Name the
-  thing when the reader knows it. When they cannot know it, define or
-  describe it, or link to where it is defined.
 - **Define terms at first use.** Explain each term in plain words where it
   first appears, house jargon included, or link to the external documentation
   that defines it — a product page, an API reference, a standard. A reader who
@@ -380,7 +407,8 @@ Canonical pairs:
 - [ ] Code shows a canonical ✗/✓ pair, not exhaustive cases
 - [ ] Facts and instructions are separate: facts describe the software, commands tell the reader what to do
 - [ ] Every rule is written as a command ("put", "name", "write", "do not")
-- [ ] Every noun's referent is knowable to the reader: name it, define or describe it, or link to its definition
+- [ ] Every referring word — "the X", "it", "they", "this", "the former" — points
+      unambiguously at something named earlier in the paragraph
 - [ ] The section's first sentence states the answer
 - [ ] The heading names what the section gives the reader
 - [ ] Each sentence says one thing, in the active voice
@@ -388,7 +416,7 @@ Canonical pairs:
 - [ ] No sentence over 30 words
 - [ ] No sentence starts with "There is" or "There are"
 - [ ] No weasel words (enable, leverage, robust, seamless, transparent)
-- [ ] No history lessons: no account of what changed, who decided, or what failed before
 - [ ] No aphorisms: each rule says what to do, not what it means
-- [ ] No dangling articles: every sentence names its actor or its concrete object
+- [ ] No metaphor, opinion, or norm wearing a fact's clothes
+- [ ] No history lessons: no account of what changed, who decided, or what failed before
 - [ ] Always-loaded files within the ~150–200 line ceiling
