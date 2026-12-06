@@ -227,12 +227,10 @@ now, or delete it.
 wait reports a failure that has not happened."
 
 **Do not justify a rule whose reason is plain.** "Do not copy a value into an
-unrelated field" needs no because-clause. This is not history — the sentence is
-present tense and true — it is a sentence the reader does not need.
-
-Test: if the explanation could be deleted without changing what the reader does,
-delete it. A sentence that survives that test and still explains nothing they can
-act on is history in effect, however it is worded.
+unrelated field" needs no because-clause. An explanation earns its place by
+putting the instruction in context — why the rule exists, what goes wrong
+without it. When the reader can already see the reason, the explanation costs
+tokens and adds nothing; delete it.
 
 ## API keys never go in docs
 
@@ -262,12 +260,12 @@ fact and decision.
   thing — "the `Receipt` column", "a written-off receipt", "`backup.py`" — or
   defines it, or links to where it is defined, when the reader cannot know it
   from the context they already have. After that, every referring word points
-  back to what was named, in the same doc:
-  "the X", "it", "they", "them", "this", "that", "these", "those", "the former",
-  "the latter", "the same". **A referring word with nothing earlier in the doc to
-  point at is a dangling reference, whichever word it is** — the reader has to
-  guess, and a nearby noun of the right shape is often the wrong guess. Name the
-  thing again rather than leave a gap.
+  back to what was named earlier in the same paragraph: "the X", "it", "they",
+  "them", "this", "that", "these", "those", "the former", "the latter", "the
+  same". **A referring word with nothing earlier in the paragraph to point at is
+  a dangling reference, whichever word it is** — the reader has to guess, and a
+  nearby noun of the right shape is often the wrong guess. An article must pick
+  out one thing unambiguously; when it cannot, name the thing again.
 
   ✗ "It runs nightly." — what runs?
   ✗ "Open it, then run `make check`." — open what?
@@ -331,12 +329,11 @@ Give each kind its own sentence. Write "`cache.py` reads `cache.toml`
 at startup" as the fact. Write "edit that file, then run `cache gc`" as
 the command.
 
-**A fact is a present-tense statement that is true or false about the software as
-it stands.** "`cache.py` reads `cache.toml` at startup", "the export is in
-`Receipts/2026/06`", "the sheet has nine columns" are facts. The reader can
-check each one and act on it.
+Acceptable, because the reader can check it and act on it: "`cache.py` reads
+`cache.toml` at startup", "the export is in `Receipts/2026/06`", "the sheet has
+nine columns".
 
-Three things are not facts, whatever tense they are in:
+Not acceptable in a doc, whatever tense it is in:
 
 - **a metaphor** — "the sheet is the record", "the queue is the lungs of the
   service". Say what is concrete: "the sheet holds every row the record
@@ -411,7 +408,7 @@ Canonical pairs:
 - [ ] Facts and instructions are separate: facts describe the software, commands tell the reader what to do
 - [ ] Every rule is written as a command ("put", "name", "write", "do not")
 - [ ] Every referring word — "the X", "it", "they", "this", "the former" — points
-      at something named earlier in the same doc
+      unambiguously at something named earlier in the paragraph
 - [ ] The section's first sentence states the answer
 - [ ] The heading names what the section gives the reader
 - [ ] Each sentence says one thing, in the active voice
@@ -421,7 +418,5 @@ Canonical pairs:
 - [ ] No weasel words (enable, leverage, robust, seamless, transparent)
 - [ ] No aphorisms: each rule says what to do, not what it means
 - [ ] No metaphor, opinion, or norm wearing a fact's clothes
-- [ ] No history lessons: every sentence naming a prior state, a change, a
-      decision, its maker or a date is rewritten as the rule that holds now, or
-      deleted
+- [ ] No history lessons: no account of what changed, who decided, or what failed before
 - [ ] Always-loaded files within the ~150–200 line ceiling
