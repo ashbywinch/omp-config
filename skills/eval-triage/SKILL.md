@@ -6,18 +6,15 @@ description: Diagnose a failing evaluation before changing anything — read the
 # Eval triage
 
 When an evaluation fails, stop. The model is capable: the failure is the
-prompt, the context, the output contract or the turn budget. A re-run only
-confirms a change or tests a named nondeterminism hypothesis; "model variance"
-is not a diagnosis.
+prompt, the context, the output contract or the turn budget. Never re-run to see
+whether it passes; re-run only to confirm a change, or to test a named
+nondeterminism hypothesis. Do not record "model variance" as a diagnosis.
 
 ## Before any edit
 
-Read the record, not the summary:
-
-- the full error message, not its first line;
-- the `prompts` the step sent;
-- the `events`, including the model's `thinking`;
-- the transcript, and any files the run wrote.
+Read the record, not the summary. The transcript carries the prompts the step
+sent, the events including the model's `thinking`, the full error rather than its
+first line, and any files the run wrote.
 
 Then write the diagnosis:
 
@@ -27,8 +24,8 @@ Then write the diagnosis:
   finish text, or the step docstring;
 - the layer: output contract or error, prompt or context, or turn budget.
 
-Do not edit a prompt, a configuration, a budget or a framework class until
-those are written down.
+Do not edit a prompt, a configuration, a budget or a framework class until the
+diagnosis is written down.
 
 ## Choose the layer
 
@@ -36,8 +33,8 @@ those are written down.
   error at the failure point did not say what to do next.
 - **Prompt or context:** an instruction is missing, or two instructions
   conflict.
-- **Turn budget:** only when the designed flow does not fit. A budget hit is a
-  loop or an oversized step, not a number to raise.
+- **Turn budget:** only when the designed flow does not fit. When a run hits its
+  budget, fix the loop or split the oversized step; do not raise the number.
 
 ## Default prompt or a class-specific prompt
 
