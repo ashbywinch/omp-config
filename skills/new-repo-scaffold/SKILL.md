@@ -178,13 +178,24 @@ git add -A && git commit -m "Initial scaffold"
 gh repo create <name> --source . --push --private
 
 # Branch protection goes AFTER the first CI run: GitHub refuses to require a
-# status check that has never run. The check name must match the CI job name
-# ("build-and-test" in the template above).
-gh api repos/<owner>/<name>/branches/main/protection -X PUT \
-  -H "Accept: application/vnd.github+json" \
-  -F required_status_checks='{"strict":true,"contexts":["build-and-test"]}' \
-  -F required_pull_request_reviews='{"required_approving_review_count":1}' \
-  -F enforce_admins=false
+# status check that has never run. The check names must match the CI job names
+# ("build-and-test" in the template above; add "action-pins" when the repo ships
+# tools/action_pins.py, since that job runs on every PR).
+#
+# The body goes in with --input -. `gh api -F key='{"json":...}'` sends the value
+# as a STRING, and the API rejects it ("No subschema in anyOf matched") — the
+# wrong recipe costs an hour and looks like a permissions problem.
+gh api repos/<owner>/<name>/branches/main/protection -X PUT --input - <<'JSON'
+{
+  "required_status_checks": {"strict": true, "contexts": ["build-and-test", "action-pins"]},
+  "enforce_admins": false,
+  "required_pull_request_reviews": {"required_approving_review_count": 1},
+  "required_conversation_resolution": true,
+  "restrictions": null,
+  "allow_force_pushes": false,
+  "allow_deletions": false
+}
+JSON
 ```
 
 **Auto-merge is armed on every PR, and the gate is approval, checks and conversations.** Arming is a
@@ -207,6 +218,7 @@ Rules:
 - **Bot-authored pushes are not reviewed by default.** Every commit here is bot-authored, so
   `push_trigger_ignore_bot_commits` must be `false` in the config branch's `.pr_agent.toml`, or the
   action logs `Skipping synchronize: bot commit detected` and the verify step fails with no output.
+- **Pin every action to a commit SHA with the release as a trailing comment** (Dependabot writes both), and wire `tools/action_pins.py` as the `action-pins` job. The check resolves each comment against the action's real tags; a commit no release carries may be pinned but its comment must say `untagged`, and the check verifies that. This is what makes the grouped `github-actions` entry safe: one PR for every action that moved, checked line by line.
 - **Set `<PROJECT>_API_KEY` as a repo secret BEFORE the first PR** — the review job fails fast without it (observed: secret created after the PR-open event, run dead in 6s). The secret value is the Cloudflare AI Gateway token (`CLOUDFLARE_AIGATEWAY_TOKEN` in the shell environment).
 - **Public repos: allow `pull_request_target` before relying on dependabot auto-merge.** GitHub's default Actions event policy blocks that trigger in public repositories. The run dies as `startup_failure` with zero jobs and one annotation ("GitHub restricts `pull_request_target` on public repositories by default"), which reads like a broken workflow file. Create the repository policy once:
   ```bash
