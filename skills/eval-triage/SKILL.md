@@ -1,0 +1,75 @@
+---
+name: eval-triage
+description: Diagnose a failing evaluation before changing anything — read the record's full error, prompt and events, name the instruction followed and ignored, choose the layer, and decide whether the default prompt or a class-specific prompt is wrong
+---
+
+# Eval triage
+
+When an evaluation fails, stop. The model is capable: the failure is the
+prompt, the context, the output contract or the turn budget. A re-run only
+confirms a change or tests a named nondeterminism hypothesis; "model variance"
+is not a diagnosis.
+
+## Before any edit
+
+Read the record, not the summary:
+
+- the full error message, not its first line;
+- the `prompts` the step sent;
+- the `events`, including the model's `thinking`;
+- the transcript, and any files the run wrote.
+
+Then write the diagnosis:
+
+- the failing turn;
+- the instruction the model followed, and the one it ignored;
+- the prompt section each came from — the default step prompt text, the
+  finish text, or the step docstring;
+- the layer: output contract or error, prompt or context, or turn budget.
+
+Do not edit a prompt, a configuration, a budget or a framework class until
+those are written down.
+
+## Choose the layer
+
+- **Output contract or error:** the model was told what to return, but the
+  error at the failure point did not say what to do next.
+- **Prompt or context:** an instruction is missing, or two instructions
+  conflict.
+- **Turn budget:** only when the designed flow does not fit. A budget hit is a
+  loop or an oversized step, not a number to raise.
+
+## Default prompt or a class-specific prompt
+
+The default is the default for every step. If it is wrong for a specific
+class, decide which is wrong:
+
+- improve the default, if the defect is general;
+- give that class a non-default prompt, if the defect is genuinely specific
+  to it.
+
+Do not paper over a default defect with a class-specific prompt, and do not
+change the default for a one-class quirk. The choice is part of the diagnosis.
+
+## Do not append per failure
+
+Read the prompt as a whole and change the instruction that is missing or
+conflicting. Adding a line per failed eval grows the prompt, conflicts with
+the lines already there, and leaves the instruction that produced the failure
+in place.
+
+## Do not blame the model
+
+The model is capable. A failure attributed to the model, the route, or
+"variance" is not a diagnosis. If the exact instruction is present and
+unambiguous, say so with evidence and ask the user before concluding the model
+cannot do it.
+
+## Do not edit without agreement
+
+Changing the default prompt text, a step docstring, a framework rule or a turn
+budget is a product decision. Propose the exact change and get the user's
+agreement first.
+
+The repository's testing standard is the normative detail; this skill is the
+gate that keeps the diagnosis before the edit.
