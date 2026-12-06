@@ -259,8 +259,10 @@ fact and decision.
   passed, ask whether the work is still owed" is the rule. "A passed date is a
   question" is a sentence about the rule, and the reader cannot act on it.
 - **Introduce a thing before you refer to it.** The first mention names the
-  thing — "the `Receipt` column", "a written-off receipt", "`backup.py`". After
-  that, every referring word points back to what was named, in the same doc:
+  thing — "the `Receipt` column", "a written-off receipt", "`backup.py`" — or
+  defines it, or links to where it is defined, when the reader cannot know it
+  from the context they already have. After that, every referring word points
+  back to what was named, in the same doc:
   "the X", "it", "they", "them", "this", "that", "these", "those", "the former",
   "the latter", "the same". **A referring word with nothing earlier in the doc to
   point at is a dangling reference, whichever word it is** — the reader has to
@@ -357,10 +359,6 @@ Write each section by these rules:
 - **Write one idea per sentence.** Write each idea in its own sentence.
 - **Write in the active voice.** Write "`backup.py` writes `data.db`",
   not "`data.db` is written by `backup.py`".
-- **Make every noun and pronoun knowable.** Write each one so the reader can
-  tell, with the context they already have, which thing it refers to. Name the
-  thing when the reader knows it. When they cannot know it, define or
-  describe it, or link to where it is defined.
 - **Define terms at first use.** Explain each term in plain words where it
   first appears, house jargon included, or link to the external documentation
   that defines it — a product page, an API reference, a standard. A reader who
@@ -412,7 +410,8 @@ Canonical pairs:
 - [ ] Code shows a canonical ✗/✓ pair, not exhaustive cases
 - [ ] Facts and instructions are separate: facts describe the software, commands tell the reader what to do
 - [ ] Every rule is written as a command ("put", "name", "write", "do not")
-- [ ] Every noun's and pronoun's referent is knowable to the reader: name it, define or describe it, or link to its definition
+- [ ] Every referring word — "the X", "it", "they", "this", "the former" — points
+      at something named earlier in the same doc
 - [ ] The section's first sentence states the answer
 - [ ] The heading names what the section gives the reader
 - [ ] Each sentence says one thing, in the active voice
@@ -420,12 +419,9 @@ Canonical pairs:
 - [ ] No sentence over 30 words
 - [ ] No sentence starts with "There is" or "There are"
 - [ ] No weasel words (enable, leverage, robust, seamless, transparent)
-- [ ] No history lessons: no account of what changed, who decided, or what failed before
 - [ ] No aphorisms: each rule says what to do, not what it means
-- [ ] No dangling references: every "the X", "it", "this" and its kin points at
-      something named earlier in the same doc
-- [ ] Every present-tense fact is checkable against the software as it stands
-- [ ] No metaphor, opinion, or norm wearing a fact's clothes; a rule says **must**
-      or **should**
-- [ ] A history sentence names no prior state, change, decision, maker, or date
+- [ ] No metaphor, opinion, or norm wearing a fact's clothes
+- [ ] No history lessons: every sentence naming a prior state, a change, a
+      decision, its maker or a date is rewritten as the rule that holds now, or
+      deleted
 - [ ] Always-loaded files within the ~150–200 line ceiling
