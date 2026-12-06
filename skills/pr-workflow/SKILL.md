@@ -72,10 +72,21 @@ a transcript, hours later. A pasted raw URL is findable but ugly, and it pushes
 the sentence it belongs to off the screen. Link the number; never spell the URL
 out in prose.
 
+**Where a message spans repositories, the text names the repo too.** Write
+`[omp-config PR#189](https://github.com/<owner>/omp-config/pull/189)`, not
+`[PR#189](https://github.com/<owner>/<repo>/pull/189)`: a bare number is looked
+up in the repository the reader has in front of them, and lands on a 404 when
+that is the wrong one. One repo in the conversation means the number alone is
+enough.
+
+**Open the link before you send it.** One fetch settles it. When the reader
+reports a 404, re-check your own URL first: the link you typed is the first
+suspect and their client is the last. "Works for me" is not a diagnosis.
+
 **Self-check before you send.** Scan your own text for `#\d+` that sits outside a
 link: each one is the defect this section exists to stop. A list of PR numbers
 in a status line is where it happens most — the numbers are known, the links
-were not looked up.
+were not looked up. Then fetch every link once, and fix the ones that 404.
 
 ## Part 1: Create the PR
 
