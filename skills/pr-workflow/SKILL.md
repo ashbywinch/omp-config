@@ -74,9 +74,10 @@ out in prose.
 
 **Where a message spans repositories, the text names the repo too.** Write
 `[omp-config PR#189](https://github.com/<owner>/omp-config/pull/189)`, not
-`[PR#189](https://github.com/<owner>/<repo>/pull/189)`. A bare number is looked
-up in the repository the reader has in front of them, and it 404s when that is
-the wrong one. One repo in the conversation means the number alone is enough.
+`[PR#189](https://github.com/<owner>/<repo>/pull/189)`. The reader's client
+resolves a bare number against the repository it has open. That repository is
+not always the one the PR lives in, so the link 404s. One repo in the
+conversation means the number alone is enough.
 
 **Self-check before you send.** Scan your own text for `#\d+` that sits outside a
 link: each one is the defect this section exists to stop. A list of PR numbers
