@@ -82,8 +82,7 @@ conversation means the number alone is enough.
 **Self-check before you send.** Scan your own text for `#\d+` that sits outside a
 link: each one is the defect this section exists to stop. A list of PR numbers
 in a status line is where it happens most — the numbers are known, the links
-were not looked up. Then fetch every link once and fix the ones that 404. When a
-reader reports a 404, check your own URL before their setup.
+were not looked up.
 
 ## Part 1: Create the PR
 
