@@ -82,6 +82,31 @@ equivalent.
   the sample config), while possibly-unbound-across-flows is pyrefly's
   `unbound-name` — ruff does not cover that class — so each class shows
   exactly one diagnostic, from the right server, at the moment of typing.
+  The standard is only real when the harness starts the servers. OpenCode
+  disables LSP unless `lsp` is set (an omitted key means no servers at all;
+  an object also enables the built-ins), and omp reads its own config — a
+  repo that states the standard in `docs/coding-standards.md` and configures
+  neither silently runs none. Name the repo's own binaries in the harness
+  config so the editor runs the versions the gate runs:
+
+  ```json
+  "lsp": {
+    "pyright": { "disabled": true },
+    "ruff": { "command": [".venv/bin/ruff", "server"], "extensions": [".py"] },
+    "pyrefly": { "command": [".venv/bin/pyrefly", "lsp"], "extensions": [".py"] },
+    "lucidlint": { "command": [".tools/lucidlint/bin/lucidlint", "--lsp"], "extensions": [".py"] },
+    "marksman": { "command": ["marksman"], "extensions": [".md"] }
+  }
+  ```
+
+  Disable the built-in `pyright` or it re-reports pyrefly's class. Marksman
+  is the Markdown server: outside the Python partition, inside the same
+  block. Relative commands resolve from the workspace root. The editor's
+  lucidlint and the gate must name one release — point the editor at the
+  repo's pinned `.tools/lucidlint/`, and treat a global install as the
+  fallback for repos that pin nothing. Verify with a diagnostics request on a
+  file carrying one deliberate finding per language; a config that names a
+  server is not proof it started.
 - **lucidlint gate, no baseline** (working file: `examples/python/Makefile`).
   lucidlint is a **self-contained release bundle, not a pip dependency**.
   `make install-lucidlint` downloads the pinned release and verifies its

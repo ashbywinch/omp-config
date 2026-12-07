@@ -31,6 +31,28 @@ Python gate) after checking `version.txt` names the requested tag, kills the
 clients still serving the old rules, and prints what a stdio `initialize`
 handshake answers.
 
+## Wire the client
+
+A replaced bundle serves nothing until a client spawns it. Each harness names
+its own servers — omp reads `~/.config/opencode/oh-my-openagent.json`, OpenCode
+reads `opencode.json` and disables LSP unless `lsp` is set. A repo that pins its
+gate bundle (`.tools/lucidlint/`) points the editor at that same binary so the
+editor and the gate serve one release; the global install above is the fallback
+for repos that pin nothing. The entry:
+
+```json
+"lucidlint": {
+  "command": ["<the installed bundle's bin/lucidlint>", "--lsp"],
+  "extensions": [".py"]
+}
+```
+
+The installer prints the installed path; use that absolute path (a client
+spawns the command directly, so `~` is not expanded).
+
+Prove it by asking the harness for diagnostics on a file with a deliberate
+finding; a config that names a server is not proof it started.
+
 ## Verify what is SERVED, not just that a file moved
 
 State the script's served version as the proof that clients load the new rules.
