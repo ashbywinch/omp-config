@@ -31,6 +31,14 @@ Python gate) after checking `version.txt` names the requested tag, kills the
 clients still serving the old rules, and prints what a stdio `initialize`
 handshake answers.
 
+## Wire the client
+
+A replaced bundle serves nothing until a client spawns it. Point the
+`lucidlint` entry at the bundle the installer just wrote — the absolute path,
+since a client does not expand `~`; a repo pinning `.tools/lucidlint/` keeps
+naming that binary instead. The entry:
+`skill://scaffold-language-layers/examples/python/opencode-lsp.json`.
+
 ## Verify what is SERVED, not just that a file moved
 
 State the script's served version as the proof that clients load the new rules.
