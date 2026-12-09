@@ -38,8 +38,9 @@ A replaced bundle serves nothing until a client spawns it. Point the client's
 the absolute path, and a client spawns the command directly, so `~` is not
 expanded. A repo that pins `.tools/lucidlint/` keeps naming that binary, so the
 editor and the gate serve one release — this global install is only the fallback
-for repos that pin nothing. The entry's shape, beside the repo's other servers,
-is `skill://scaffold-language-layers/examples/python/opencode-lsp.json`; how to
+for repos that pin nothing. The `lucidlint` entry's shape, beside the repo's
+other servers, is
+`skill://scaffold-language-layers/examples/python/opencode-lsp.json`; how to
 prove the servers started is `skill://scaffold-language-layers`.
 
 ## Verify what is SERVED, not just that a file moved

@@ -88,12 +88,12 @@ equivalent.
   repo that states the standard in `docs/coding-standards.md` and configures
   neither silently runs none. Name the repo's own binaries in the harness
   config so the editor runs the versions the gate runs — **working file:
-  `examples/python/opencode-lsp.json`** (`skill://scaffold-language-layers/examples/python/opencode-lsp.json`):
-  merge its `lsp` object into the harness config.
+  `examples/python/opencode-lsp.json`**
+  (`skill://scaffold-language-layers/examples/python/opencode-lsp.json`).
 
   Disable the built-in `pyright` or it re-reports pyrefly's class. Marksman
-  is the Markdown server: outside the Python partition, inside the same
-  block. Relative commands resolve from the workspace root. The editor's
+  is the Markdown server: it belongs in the same `lsp` object, outside the
+  Python partition. Relative commands resolve from the workspace root. The editor's
   lucidlint and the gate must name one release — point the editor at the
   repo's pinned `.tools/lucidlint/`, and treat a global install as the
   fallback for repos that pin nothing. Verify with a diagnostics request on a
