@@ -92,7 +92,7 @@ equivalent.
   (`skill://scaffold-language-layers/examples/python/opencode-lsp.json`).
 
   Disable the built-in `pyright` or it re-reports pyrefly's class. Marksman
-  is the Markdown server: it belongs in the same `lsp` object, outside the
+  is the Markdown server: name it under `lsp` too, outside the
   Python partition. Commands in the config resolve from the workspace root. The editor's
   lucidlint and the gate must name one release — point the editor at the
   repo's pinned `.tools/lucidlint/`, and treat a global install as the
