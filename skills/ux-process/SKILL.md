@@ -4,8 +4,7 @@ description: |
   The UX test-and-loop: a fake user of a PRD persona walks the live app in
   one subtask (verbose impressions, reasoning, confusions — screenshots of
   every screen), then a UX subagent turns the transcript and screenshots
-  into a UX problems list, a visual-impression verdict (how polished and
-  professional it looks, and the overall impression) and recommendations.
+  into a UX problems list, a visual-impression verdict and recommendations.
   Maintain a UX decisions doc and converge — changes land only with user
   agreement and when re-walking stops finding the targeted problems and the
   visual impression is acceptable. References docs/ux-standards.md; does
@@ -110,10 +109,8 @@ stopped, and whether anything was saved.
    - **Be verbose, in the persona's voice**, about first impressions,
      reasoning, confusions (grounded in the exact label or location),
      and whether and why they give up (and at what point).
-   - **Report the visual impression**: how polished and professional the
-     screen looks, the overall impression it gives, and what looks cheap,
-     cramped, unbalanced, dated or unclear — hierarchy, type, spacing,
-     colour, density. Judge the look, not only the task.
+   - **Report the visual impression** against the criteria in the hard
+     rules above: the look, not only the task.
    - **The walker rules above are the operational form of P14–P18 in
      `ux-standards.md`** — the principles are there; the rules
      here are the walker's checklist. See also the "How reviewers
@@ -129,10 +126,9 @@ stopped, and whether anything was saved.
    - **Recommendations** — the concrete change, where it goes, which problem
      it resolves, and what a better experience would look like from this
      user's point of view.
-   - **Visual impression** — how polished and professional the screens look,
-     and the overall impression they give, grounded in the screenshots; name
-     what reads as cheap, cramped, unbalanced, dated or unfinished, and what
-     reads as considered.
+   - **Visual impression** — the verdict on the look criteria in the hard
+     rules, grounded in the screenshots: what reads as considered, and what
+     reads as unfinished.
    **Do not do this analysis yourself.** The main agent has implementation
    knowledge and has been staring at the screens; the separate subtask reads
    the screenshots fresh. Collapsing step 3 into the main agent is how the
