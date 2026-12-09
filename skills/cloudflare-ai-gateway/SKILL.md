@@ -11,7 +11,7 @@ carry is decided by the forced-path constraint in
 `references/adding-providers.md`. The current routes and their members are
 under "Route topology" below.
 
-Cloudflare also serves vision and stays configured as the manual rollback. The
+The normal dynamic route serves text and images; there is no separate image route. The
 local proxy handles per-repo analytics tagging.
 
 ## Architecture
@@ -70,8 +70,7 @@ The model name in the request body selects the Cloudflare dynamic route — `dyn
 
 | Use case | Route naming | Suggested model |
 |---|---|---|
-| Text (default) | `{name}-text` or `{name}` | `dynamic/fallback2` |
-| Vision/images | `{name}-vision` or `{name}` | `dynamic/image` |
+| All calls (text and images) | `{name}` | `dynamic/fallback2` |
 
 PR-Agent uses `openai/dynamic/fallback2` (the `openai/` prefix is stripped by the handler). Other clients send the model name as-is.
 
@@ -112,9 +111,9 @@ Adding a key via the dashboard creates the
 
 #### Route topology
 
-Two routes serve traffic: `fallback2` (text) and `image` (vision). Their
-members, model ids, timeouts and retries are the live configuration. Read them
-from the routes API above.
+One route serves traffic: `fallback2` (text and images). Its members, model
+ids, timeouts and retries are the live configuration. Read them from the routes
+API above.
 
 Route changes are versioned; `references/adding-providers.md` has the
 rollback step.
