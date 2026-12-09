@@ -4,10 +4,11 @@ description: |
   The UX test-and-loop: a fake user of a PRD persona walks the live app in
   one subtask (verbose impressions, reasoning, confusions — screenshots of
   every screen), then a UX subagent turns the transcript and screenshots
-  into a UX problems list and recommendations. Maintain a UX decisions doc
-  and converge — changes land only with user agreement and when re-walking
-  stops finding the targeted problems. References docs/ux-standards.md;
-  does not restate it.
+  into a UX problems list, a visual-impression verdict and recommendations.
+  Maintain a UX decisions doc and converge — changes land only with user
+  agreement and when re-walking stops finding the targeted problems and the
+  visual impression is acceptable. References docs/ux-standards.md; does
+  not restate it.
 ---
 
 # UX Process
@@ -61,13 +62,18 @@ Hard rules:
 - Screenshots are your only evidence. Every observation and every claim
   about state must trace to a screenshot (or text visibly rendered in one).
 - Before doing anything else, take a screenshot and describe what you see.
+  Then give your first impression of how it looks: does it look like a
+  finished, professional product or a rough prototype? Name anything that
+  looks cheap, cramped, unbalanced, dated or unclear — hierarchy, type,
+  spacing, colour, density — and the overall impression the screen gives you.
   If you cannot actually see the image, reply exactly "I cannot see the
   screen" with the reason and stop. Do not substitute code or DOM reading.
 
 Work as this user would, on a phone if the persona uses one. Think aloud,
 verbosely, in the first person: what you are trying to do, what you expect
 before each action, what happened, and exactly what confuses you. Say when
-something is missing, ambiguous, or unreadable. Do not propose fixes.
+something is missing, ambiguous, or unreadable, and when it looks
+unpolished, cramped or untrustworthy. Do not propose fixes.
 
 Take a screenshot of every distinct screen and before/after each action;
 save under [screenshot dir] in visit order with descriptive names and a
@@ -103,6 +109,8 @@ stopped, and whether anything was saved.
    - **Be verbose, in the persona's voice**, about first impressions,
      reasoning, confusions (grounded in the exact label or location),
      and whether and why they give up (and at what point).
+   - **Report the visual impression** against the criteria in the hard
+     rules above: the look, not only the task.
    - **The walker rules above are the operational form of P14–P18 in
      `ux-standards.md`** — the principles are there; the rules
      here are the walker's checklist. See also the "How reviewers
@@ -118,6 +126,13 @@ stopped, and whether anything was saved.
    - **Recommendations** — the concrete change, where it goes, which problem
      it resolves, and what a better experience would look like from this
      user's point of view.
+   - **Visual impression** — the verdict on the look criteria in the hard
+     rules, grounded in the screenshots: what reads as considered, and what
+     reads as unfinished.
+   **Do not do this analysis yourself.** The main agent has implementation
+   knowledge and has been staring at the screens; the separate subtask reads
+   the screenshots fresh. Collapsing step 3 into the main agent is how the
+   visual impression gets lost.
    The subagent may reference `ux-standards.md` and the repo's
    usability baseline, but must not be limited by them: the desired outcome
    is a great experience for this user, not compliance with a guideline. A
@@ -136,8 +151,9 @@ stopped, and whether anything was saved.
    is churn.
 
 6. **Re-test.** Acceptance is re-walking the scenario: a change is done when
-   the fake user no longer hits the problems it targeted. Unit tests prove
-   mechanics; the walkthrough proves the experience.
+   the fake user no longer hits the problems it targeted **and the visual
+   impression is acceptable**. Unit tests prove mechanics; the walkthrough
+   proves the experience. A usability pass is not a look pass.
 
 ## The walker has human senses only
 
@@ -192,7 +208,8 @@ test.
 
 - `skill://user-interviews` — when the loop surfaces an unknown user need,
   run primary research before guessing.
-- `skill://visual-design` — wireframes/mockups for the recommendations the
-  loop produces.
+- `skill://visual-design` — the instrument for the look: the UX analysis
+  reports the impression; when the look is unacceptable, the designer task
+  (screenshots + persona + context) proposes the design.
 - Standards: `ux-standards.md` (principles), the repo's
   usability-requirements baseline and UX decisions doc (repo specifics).
