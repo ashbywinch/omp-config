@@ -51,6 +51,7 @@ from memory. General applies to every repo; take exactly one language section.
 - [ ] lucidlint pinned release bundle installed into gitignored `.tools/lucidlint/` by `make install-lucidlint` (version + SHA256 marker); `make lucidlint` runs with **no baseline** and is part of `setup`/`check`/`test`; every finding is fixed, and a rule the house standard intentionally permits gets a documented `.lucidlint.toml` ignore with a why a reviewer can check — never a `lucidlint.json` debt ledger
 - [ ] Semantic types wired: pint for quantities, a Money type for currency (the generic rules are in the global standard; the library choices are here)
 - [ ] `docs/coding-standards.md` carries the "Python conventions" section (materialized from this skill's language layer — the bot reads only `repo_context_files`), including the three-LSP standard and the lucidlint no-baseline gate
+- [ ] Harness LSP wiring names ruff (`ruff server`), pyrefly (`pyrefly lsp`), lucidlint (the repo's pinned bundle, `--lsp`) and marksman (`.md`), with the built-in pyright disabled; verified by a diagnostics request on a file with one deliberate finding per language — the standard's prose alone starts nothing
 - pytest is the runner; unittest only for eval harnesses needing module-level discovery (documented deviation, not default)
 - Type checker (pyrefly recommended, or basedpyright/mypy) configured and gated inside `make test`
 - The baseline lock runs both directions via `scripts/pyrefly-lock.py`: new errors AND stale entries fail. Pyrefly's own baseline is one-way and misses stale entries

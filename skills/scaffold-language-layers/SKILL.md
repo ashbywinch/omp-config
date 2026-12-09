@@ -73,15 +73,11 @@ equivalent.
 
   **Bringing an existing repo into house shape** (not greenfield): bare `dict` annotations fail the strict checkers — use `dict[str, Any]`; pytest fixture params need explicit annotations (`tmp_path: Path`); DI fakes must SUBCLASS the real classes — plain `cast` fails with `reportInvalidCast` when the types don't overlap.
 
-- **Three-LSP standard** (Python, all repos): three language servers run side
-  by side in the editor — **ruff** (lint: undefined names F821, unused
-  imports, formatting, import sorting), **pyrefly** (type checking), and
-  **lucidlint** (the house gate-findings linter). Each owns one job and
-  none re-implements another's. Name diagnostics partition by class:
-  never-defined names are ruff F821's (pyrefly's `unknown-name` is OFF in
-  the sample config), while possibly-unbound-across-flows is pyrefly's
-  `unbound-name` — ruff does not cover that class — so each class shows
-  exactly one diagnostic, from the right server, at the moment of typing.
+- **Three-LSP standard** (Python, all repos): **ruff** (lint), **pyrefly**
+  (types) and **lucidlint** (the house gate) run side by side, each owning one
+  diagnostic class — **working file: `examples/python/opencode-lsp.json`**
+  (`skill://scaffold-language-layers/examples/python/opencode-lsp.json`). A
+  config that names a server is not proof it started.
 - **lucidlint gate, no baseline** (working file: `examples/python/Makefile`).
   lucidlint is a **self-contained release bundle, not a pip dependency**.
   `make install-lucidlint` downloads the pinned release and verifies its
