@@ -1,8 +1,8 @@
 modelRoles:
   default: cloudflare-gateway/dynamic/fallback2
   advisor: cloudflare-gateway/dynamic/fallback2
-  designer: cloudflare-gateway/dynamic/image
-  vision: cloudflare-gateway/dynamic/image
+  designer: cloudflare-gateway/dynamic/fallback2
+  vision: cloudflare-gateway/dynamic/fallback2
 retry:
   modelFallback: false
 tier:

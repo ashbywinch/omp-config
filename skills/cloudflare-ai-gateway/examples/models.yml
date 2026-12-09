@@ -5,11 +5,7 @@ providers:
     api: openai-completions
     models:
       - id: dynamic/fallback2
-        name: Coding (route picks the provider)
-        contextWindow: 1000000
-        maxTokens: 128000
-      - id: dynamic/image
-        name: Vision (route picks the provider)
+        name: The model (routes text and images)
         contextWindow: 1000000
         maxTokens: 128000
         input: [text, image]

@@ -60,8 +60,8 @@ its error message.
 
 ## "This model has been deprecated. It is recommended to migrate to ..."
 
-**Observed**: `dynamic/image` returned HTTP 404 with this body — the route
-pointed at a deprecated model (`opencode-go/mimo-v2-flash`).
+**Observed**: a route returned HTTP 404 with this body — it pointed at a
+deprecated model (`opencode-go/mimo-v2-flash`).
 
 **Fix**: update the route's model nodes to the recommended model — follow
 the exact procedure below. Keep the original providers; a provider swap
