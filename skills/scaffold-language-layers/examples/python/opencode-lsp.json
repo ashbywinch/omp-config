@@ -1,0 +1,9 @@
+{
+  "lsp": {
+    "pyright": { "disabled": true },
+    "ruff": { "command": [".venv/bin/ruff", "server"], "extensions": [".py"] },
+    "pyrefly": { "command": [".venv/bin/pyrefly", "lsp"], "extensions": [".py"] },
+    "lucidlint": { "command": [".tools/lucidlint/bin/lucidlint", "--lsp"], "extensions": [".py"] },
+    "marksman": { "command": ["marksman"], "extensions": [".md"] }
+  }
+}

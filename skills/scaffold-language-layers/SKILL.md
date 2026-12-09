@@ -87,17 +87,9 @@ equivalent.
   an object also enables the built-ins), and omp reads its own config — a
   repo that states the standard in `docs/coding-standards.md` and configures
   neither silently runs none. Name the repo's own binaries in the harness
-  config so the editor runs the versions the gate runs:
-
-  ```json
-  "lsp": {
-    "pyright": { "disabled": true },
-    "ruff": { "command": [".venv/bin/ruff", "server"], "extensions": [".py"] },
-    "pyrefly": { "command": [".venv/bin/pyrefly", "lsp"], "extensions": [".py"] },
-    "lucidlint": { "command": [".tools/lucidlint/bin/lucidlint", "--lsp"], "extensions": [".py"] },
-    "marksman": { "command": ["marksman"], "extensions": [".md"] }
-  }
-  ```
+  config so the editor runs the versions the gate runs — **working file:
+  `examples/python/opencode-lsp.json`** (`skill://scaffold-language-layers/examples/python/opencode-lsp.json`):
+  merge its `lsp` object into the harness config.
 
   Disable the built-in `pyright` or it re-reports pyrefly's class. Marksman
   is the Markdown server: outside the Python partition, inside the same
